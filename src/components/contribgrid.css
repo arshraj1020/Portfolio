@@ -1,0 +1,6 @@
+.contrib { margin: 1rem 0 3rem; overflow-x: auto; padding-bottom: 0.5rem; }
+.contrib__grid { display: flex; gap: 3px; min-width: 620px; }
+.contrib__col { display: grid; gap: 3px; }
+.contrib__cell { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
+.contrib__legend { display: flex; align-items: center; gap: 4px; margin-top: 0.8rem; }
+.contrib__legend .contrib__cell { width: 10px; height: 10px; }

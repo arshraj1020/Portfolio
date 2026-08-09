@@ -1,0 +1,6 @@
+.rail { position: fixed; right: clamp(0.8rem, 2vw, 1.6rem); top: 50%; transform: translateY(-50%); z-index: 40; display: flex; flex-direction: column; align-items: center; gap: 0.8rem; }
+.rail__label { color: var(--signal-dim); }
+.rail__track { position: relative; width: 1px; height: 34vh; background: var(--line); }
+.rail__fill { position: absolute; top: 0; left: 0; width: 100%; background: var(--signal); box-shadow: 0 0 8px var(--signal); }
+.rail__tick { position: absolute; left: 50%; transform: translate(-50%, -50%); width: 4px; height: 4px; border-radius: 50%; background: var(--graphite); }
+@media (max-width: 860px) { .rail { display: none; } }

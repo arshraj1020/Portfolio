@@ -1,0 +1,35 @@
+.overture__grid {
+  display: grid; grid-template-columns: 1.1fr 0.9fr; gap: clamp(2rem, 6vw, 6rem);
+  align-items: center;
+}
+.overture__head {
+  font-size: clamp(2rem, 5vw, 3.6rem); margin: 1.2rem 0 1.5rem; max-width: 16ch;
+}
+.overture__head em { font-style: italic; color: var(--signal); }
+.overture__body { color: var(--fg-dim); font-size: 1.05rem; max-width: 46ch; }
+.overture__roles { list-style: none; margin-top: 2rem; display: grid; gap: 0.5rem; }
+.overture__role { font-family: var(--mono); font-size: 0.85rem; color: var(--fg); letter-spacing: 0.02em; }
+.overture__role .coord { color: var(--signal); margin-right: 0.4rem; }
+
+.portrait {
+  position: relative; border: 1px solid var(--line-strong);
+  overflow: hidden; background: var(--ink);
+}
+.portrait::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(6,7,8,0) 55%, rgba(6,7,8,0.75));
+  pointer-events: none;
+}
+.portrait img {
+  width: 100%; display: block; aspect-ratio: 3/4; object-fit: cover;
+  filter: grayscale(0.25) contrast(1.05);
+  transition: filter 0.9s ease, transform 1.2s cubic-bezier(0.16,1,0.3,1);
+}
+.portrait:hover img { filter: grayscale(0) contrast(1.05); transform: scale(1.03); }
+.portrait figcaption {
+  position: absolute; left: 1rem; bottom: 0.9rem; z-index: 2; color: var(--bone-dim);
+}
+@media (max-width: 860px) {
+  .overture__grid { grid-template-columns: 1fr; }
+  .overture__portrait { max-width: 360px; }
+}

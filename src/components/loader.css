@@ -1,0 +1,4 @@
+/* pointer-events: none — the overlay lingers for a 1.2s fade after it is
+   logically "done", and would otherwise swallow clicks while invisible. */
+.loader { position: fixed; inset: 0; z-index: 100; background: #000; display: grid; place-items: center; pointer-events: none; }
+.loader__dot { width: 5px; height: 5px; border-radius: 50%; background: #eaf4fb; box-shadow: 0 0 24px 4px rgba(234,244,251,0.6); }

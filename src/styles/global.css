@@ -1,0 +1,121 @@
+:root {
+  /* Palette — deep lab-dark, cold signal blues, one warm human bone-white */
+  --void: #060708;
+  --ink: #0b0e11;
+  --ink-2: #10151a;
+  --graphite: #1a2229;
+  --line: rgba(180, 205, 225, 0.12);
+  --line-strong: rgba(180, 205, 225, 0.24);
+
+  --signal: #6fb4d8;      /* cold cyan-blue — the spectrogram */
+  --signal-dim: #3d6d86;
+  --bone: #ece6da;        /* warm human white */
+  --bone-dim: #a6a196;
+  --amber: #d99a5b;       /* rare accent — the human trace */
+
+  --fg: #dfe6ec;
+  --fg-dim: #8a97a3;
+  --fg-faint: #58636d;
+
+  --display: 'Fraunces', Georgia, serif;
+  --body: 'Space Grotesk', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --edge: clamp(1.25rem, 5vw, 5rem);
+  --maxw: 1280px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  background: var(--void);
+  color: var(--fg);
+  font-family: var(--body);
+  font-weight: 400;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+/* Lenis */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+::selection { background: var(--signal); color: var(--void); }
+
+a { color: inherit; text-decoration: none; }
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.02; letter-spacing: -0.02em; }
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--signal-dim);
+}
+
+.coord {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: var(--fg-faint);
+}
+
+/* The fixed 3D canvas lives behind everything.
+   R3F sets position/size INLINE, so the real layout is applied via the
+   Canvas `style` prop in Scene.tsx. These !important rules are the fallback. */
+#scene-canvas {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 0;
+  pointer-events: none !important;
+}
+#scene-canvas canvas { display: block; width: 100%; height: 100%; }
+
+/* z-index 2 makes #content a stacking context — anything inside it (like the
+   project modal) is clamped below root-level UI. Overlays must portal to
+   <body>, which is why the modal renders outside #content. */
+#content { position: relative; z-index: 2; }
+
+.chapter {
+  position: relative;
+  min-height: 100vh;
+  padding: clamp(5rem, 12vh, 11rem) var(--edge);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: var(--maxw);
+  margin: 0 auto;
+}
+
+.rule {
+  height: 1px;
+  background: var(--line);
+  border: 0;
+  width: 100%;
+}
+
+/* Reduced motion: neutralize transforms/animation globally. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .chapter { min-height: auto; padding-top: clamp(4rem, 14vh, 7rem); padding-bottom: clamp(4rem, 14vh, 7rem); }
+}

@@ -1,0 +1,14 @@
+.skills__head { font-size: clamp(1.8rem, 4.5vw, 3rem); margin: 1rem 0 3rem; max-width: 18ch; }
+.skills__cols {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem 3rem;
+}
+.skills__gtitle { margin-bottom: 1rem; color: var(--signal-dim); }
+.skills__list { list-style: none; display: grid; gap: 0.6rem; }
+.skill {
+  display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap;
+  padding-bottom: 0.6rem; border-bottom: 1px solid var(--line);
+}
+.skill__name { font-weight: 500; color: var(--fg); }
+.skill__does { font-style: italic; color: var(--fg-faint); font-family: var(--display); font-size: 0.92rem; }
+@media (max-width: 860px) { .skills__cols { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .skills__cols { grid-template-columns: 1fr; } }

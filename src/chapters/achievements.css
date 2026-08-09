@@ -1,0 +1,13 @@
+.ach__nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; margin: 2rem 0 3rem; }
+.ach__num { display: flex; flex-direction: column; gap: 0.5rem; }
+.ach__val { font-family: var(--display); font-size: clamp(2.4rem, 6vw, 4.2rem); color: var(--bone); line-height: 1; }
+.ach__label { color: var(--fg-dim); font-size: 0.9rem; max-width: 22ch; }
+.ach__rule { margin: 1rem 0 3rem; }
+.ach__cols { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+.ach__sub { margin-bottom: 1.4rem; color: var(--signal-dim); }
+.ach__item { display: grid; gap: 0.3rem; padding: 1rem 0; border-bottom: 1px solid var(--line); }
+.ach__itemhead { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+.ach__school { color: var(--fg); font-weight: 500; }
+.ach__deg { color: var(--fg-dim); font-size: 0.92rem; }
+.ach__detail { color: var(--fg-faint); font-size: 0.85rem; }
+@media (max-width: 860px) { .ach__nums { grid-template-columns: 1fr 1fr; } .ach__cols { grid-template-columns: 1fr; gap: 2rem; } }

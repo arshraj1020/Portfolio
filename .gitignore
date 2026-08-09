@@ -1,0 +1,11 @@
+node_modules
+dist
+.DS_Store
+*.local
+.vercel
+
+# TypeScript incremental build artifacts
+*.tsbuildinfo
+
+# 6.3 MB YOLO model weight — build output, not source. Do not commit or deploy.
+yolov8n.pt

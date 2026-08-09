@@ -1,0 +1,152 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { FiArrowUpRight, FiGithub, FiX } from 'react-icons/fi';
+import Reveal from '../components/Reveal';
+import { projects } from '../data/content';
+import { getLenis } from '../hooks/useLenis';
+import './projects.css';
+
+/** Each project is an object in the world; selecting one unfolds its case study. */
+export default function Projects() {
+  const [open, setOpen] = useState<number | null>(null);
+  const lastFocused = useRef<HTMLElement | null>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  const close = useCallback(() => setOpen(null), []);
+
+  const openAt = (i: number) => {
+    lastFocused.current = document.activeElement as HTMLElement | null;
+    setOpen(i);
+  };
+
+  // Escape to close + lock background scroll (native AND Lenis) while open.
+  useEffect(() => {
+    if (open === null) return;
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    document.addEventListener('keydown', onKey);
+
+    const lenis = getLenis();
+    lenis?.stop();
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    // Move focus into the dialog so keyboard users aren't stranded behind it.
+    const focusTimer = window.setTimeout(() => closeRef.current?.focus(), 0);
+
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      window.clearTimeout(focusTimer);
+      document.body.style.overflow = prevOverflow;
+      lenis?.start();
+      lastFocused.current?.focus?.();
+    };
+  }, [open, close]);
+
+  const active = open === null ? null : projects[open];
+
+  return (
+    <section className="projects chapter" aria-label="Projects">
+      <Reveal><p className="eyebrow">004 — Built things</p></Reveal>
+      <Reveal delay={0.05}>
+        <h2 className="projects__head">Selected work</h2>
+      </Reveal>
+
+      <div className="projects__list">
+        {projects.map((p, i) => (
+          <motion.button
+            key={p.title}
+            type="button"
+            className={`objcard objcard--${p.form}`}
+            onClick={() => openAt(i)}
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-12%' }}
+            transition={{ duration: 0.8, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
+            whileHover={{ y: -6 }}
+            aria-label={`Open case study: ${p.title}`}
+          >
+            <span className="objcard__glyph" aria-hidden />
+            <span className="objcard__idx coord">{String(i + 1).padStart(2, '0')}</span>
+            <span className="objcard__kind coord">{p.kind}</span>
+            <span className="objcard__title">{p.title}</span>
+            <span className="objcard__stack">
+              {p.stack.slice(0, 4).map((s) => <span key={s} className="chip">{s}</span>)}
+            </span>
+            <span className="objcard__cue"><FiArrowUpRight /></span>
+          </motion.button>
+        ))}
+      </div>
+
+      {/* Portalled to <body>: #content has z-index 2, which would otherwise trap
+          the overlay beneath the progress rail (z-index 40). */}
+      {createPortal(
+        <AnimatePresence>
+          {active && (
+            <motion.div
+              className="proj-modal"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={close}
+              role="dialog"
+              aria-modal="true"
+              aria-label={active.title}
+            >
+              <motion.article
+                className="proj-detail"
+                initial={{ y: 40, opacity: 0, scale: 0.98 }}
+                animate={{ y: 0, opacity: 1, scale: 1 }}
+                exit={{ y: 20, opacity: 0 }}
+                transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  ref={closeRef}
+                  type="button"
+                  className="proj-detail__close"
+                  onClick={close}
+                  aria-label="Close case study"
+                >
+                  <FiX />
+                </button>
+
+                <p className="coord">{active.kind} · {active.period}</p>
+                <h3 className="proj-detail__title">{active.title}</h3>
+
+                <div className="proj-detail__grid">
+                  <div>
+                    <h4 className="proj-detail__label">The problem</h4>
+                    <p className="proj-detail__text">{active.problem}</p>
+                    <h4 className="proj-detail__label">The approach</h4>
+                    <p className="proj-detail__text">{active.solution}</p>
+                  </div>
+                  <div>
+                    <h4 className="proj-detail__label">What it does</h4>
+                    <ul className="proj-detail__points">
+                      {active.highlights.map((h) => <li key={h}>{h}</li>)}
+                    </ul>
+                    <h4 className="proj-detail__label">Stack</h4>
+                    <div className="proj-detail__stack">
+                      {active.stack.map((s) => <span key={s} className="chip">{s}</span>)}
+                    </div>
+                  </div>
+                </div>
+
+                {active.github && (
+                  <a className="proj-detail__link" href={active.github} target="_blank" rel="noreferrer">
+                    <FiGithub /> View on GitHub <FiArrowUpRight />
+                  </a>
+                )}
+              </motion.article>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
+    </section>
+  );
+}

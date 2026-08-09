@@ -1,9 +1,11 @@
 import Reveal from '../components/Reveal';
-import { profile } from '../data/content';
+import { getProfile } from '../api';
 import './overture.css';
 
 /** After the name assembles, the human behind it is revealed through a mask. */
 export default function Overture() {
+  const profile = getProfile();
+
   return (
     <section className="overture chapter" aria-label="Who">
       <div className="overture__grid">
@@ -11,14 +13,14 @@ export default function Overture() {
           <Reveal><p className="eyebrow">001 — The engineer</p></Reveal>
           <Reveal delay={0.05}>
             <h2 className="overture__head">
-              I build systems that <em>see</em>, <em>hear</em>, and <em>learn</em>.
+              I build systems that <em>hold up</em>, <em>see</em>, and <em>learn</em>.
             </h2>
           </Reveal>
           <Reveal delay={0.1}>
             <p className="overture__body">
-              I’m Arsh — a computer-science student working across computer vision,
-              deep learning, and full-stack engineering. My work runs from robots that
-              learn tasks by watching people, to models that pull clean speech out of noise.
+              I’m Arsh — a final-year computer-science student working across backend
+              engineering, computer vision, and deep learning. My work runs from secure
+              Spring Boot services to robots that learn tasks by watching people.
             </p>
           </Reveal>
           <Reveal delay={0.15}>

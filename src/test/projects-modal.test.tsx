@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Projects from '../chapters/Projects';
-import { projects } from '../data/content';
+
+import { getProjects } from '../api';
 
 /**
  * The case-study modal is the template every future overlay will copy, so its
@@ -19,7 +20,7 @@ describe('Projects case-study modal', () => {
   it('renders one card per project and no dialog initially', () => {
     render(<Projects />);
     expect(screen.getAllByRole('button', { name: /^Open case study:/ })).toHaveLength(
-      projects.length
+      getProjects().length
     );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -30,8 +31,8 @@ describe('Projects case-study modal', () => {
 
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveAttribute('aria-modal', 'true');
-    expect(dialog).toHaveAttribute('aria-label', projects[0].title);
-    expect(screen.getByText(projects[0].problem)).toBeInTheDocument();
+    expect(dialog).toHaveAttribute('aria-label', getProjects()[0].title);
+    expect(screen.getByText(getProjects()[0].problem)).toBeInTheDocument();
   });
 
   it('portals the modal outside #content so it is not trapped in that stacking context', () => {

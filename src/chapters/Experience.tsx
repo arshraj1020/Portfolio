@@ -1,10 +1,12 @@
 import { motion } from 'framer-motion';
 import Reveal from '../components/Reveal';
-import { experience } from '../data/content';
+import { getExperience } from '../api';
 import './experience.css';
 
 /** Each role is a memory: a world phrase, then the work, before dissolving on. */
 export default function Experience() {
+  const experience = getExperience();
+
   return (
     <section className="exp chapter" aria-label="Experience">
       <Reveal><p className="eyebrow">005 — Rooms I’ve worked in</p></Reveal>

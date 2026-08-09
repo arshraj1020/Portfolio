@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import App from '../App';
 import { setReducedMotion } from './setup';
-import { profile, projects } from '../data/content';
+import { getProfile, getProjects } from '../api';
 
 // WebGL does not exist in jsdom. The 3D layer is already isolated behind
 // `lazy()`, so stubbing it here also proves that isolation still holds — if
@@ -18,7 +18,7 @@ describe('App', () => {
   it('renders the portfolio identity as a real level-1 heading', () => {
     render(<App />);
     const h1 = screen.getByRole('heading', { level: 1 });
-    expect(h1).toHaveTextContent(profile.name);
+    expect(h1).toHaveTextContent(getProfile().name);
   });
 
   it('renders all nine chapters in order', () => {
@@ -42,7 +42,7 @@ describe('App', () => {
   it('renders the Projects chapter with every project', () => {
     render(<App />);
     expect(screen.getByRole('region', { name: 'Projects' })).toBeInTheDocument();
-    for (const project of projects) {
+    for (const project of getProjects()) {
       expect(screen.getByText(project.title)).toBeInTheDocument();
     }
   });
@@ -52,7 +52,7 @@ describe('App', () => {
     expect(screen.getByRole('region', { name: 'Contact' })).toBeInTheDocument();
     const mailto = screen
       .getAllByRole('link')
-      .find((a) => a.getAttribute('href') === `mailto:${profile.email}`);
+      .find((a) => a.getAttribute('href') === `mailto:${getProfile().email}`);
     expect(mailto).toBeDefined();
   });
 
@@ -68,7 +68,7 @@ describe('App under prefers-reduced-motion', () => {
 
     const { container } = render(<App />);
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(profile.name);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(getProfile().name);
     expect(container.querySelectorAll('#content > section')).toHaveLength(9);
     expect(screen.getByRole('region', { name: 'Projects' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Contact' })).toBeInTheDocument();

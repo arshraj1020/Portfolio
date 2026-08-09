@@ -3,12 +3,13 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { FiArrowUpRight, FiGithub, FiX } from 'react-icons/fi';
 import Reveal from '../components/Reveal';
-import { projects } from '../data/content';
+import { getProjects } from '../api';
 import { getLenis } from '../hooks/useLenis';
 import './projects.css';
 
 /** Each project is an object in the world; selecting one unfolds its case study. */
 export default function Projects() {
+  const projects = getProjects();
   const [open, setOpen] = useState<number | null>(null);
   const lastFocused = useRef<HTMLElement | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);

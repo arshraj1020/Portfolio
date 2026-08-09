@@ -1,10 +1,14 @@
 import Reveal from '../components/Reveal';
 import Counter from '../components/Counter';
-import { achievements, education, certifications } from '../data/content';
+import { getAchievements, getCertifications, getEducation } from '../api';
 import './achievements.css';
 
 /** Numbers that count physically; then the credentials that back them. */
 export default function Achievements() {
+  const achievements = getAchievements();
+  const education = getEducation();
+  const certifications = getCertifications();
+
   return (
     <section className="ach chapter" aria-label="Achievements">
       <Reveal><p className="eyebrow">007 — What adds up</p></Reveal>

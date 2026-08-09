@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { profile } from '../data/content';
+import { getProfile } from '../api';
 import './opening.css';
 
 /**
@@ -7,6 +7,8 @@ import './opening.css';
  * This DOM chapter is deliberately sparse: a first breath, then a cue to scroll.
  */
 export default function Opening() {
+  const profile = getProfile();
+
   return (
     <section className="opening chapter" aria-label="Introduction">
       <div className="opening__inner">

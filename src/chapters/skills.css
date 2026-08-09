@@ -1,6 +1,6 @@
-.skills__head { font-size: clamp(1.8rem, 4.5vw, 3rem); margin: 1rem 0 3rem; max-width: 18ch; }
+.skills__head { font-size: var(--t-h2); margin: var(--s-3) 0 var(--s-6); max-width: 20ch; }
 .skills__cols {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem 3rem;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-5) var(--s-5);
 }
 .skills__gtitle { margin-bottom: 1rem; color: var(--signal-dim); }
 .skills__list { list-style: none; display: grid; gap: 0.6rem; }

@@ -1,10 +1,10 @@
-.gh__top { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin: 1rem 0 2rem; }
-.gh__head { font-size: clamp(1.8rem, 5vw, 3.4rem); }
+.gh__top { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s-3); flex-wrap: wrap; margin: var(--s-3) 0 var(--s-4); }
+.gh__head { font-size: var(--t-h2); }
 .gh__visit { display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--mono); font-size: 0.82rem; color: var(--signal); border-bottom: 1px solid var(--signal-dim); padding-bottom: 3px; }
-.gh__stats { display: flex; gap: 2.5rem; margin-bottom: 2.5rem; }
+.gh__stats { display: flex; gap: var(--s-5); margin-bottom: var(--s-5); }
 .gh__stat { display: flex; flex-direction: column; gap: 0.2rem; }
-.gh__statv { font-family: var(--display); font-size: 2rem; color: var(--bone); }
-.gh__body { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 3rem; margin-top: 1rem; }
+.gh__statv { font-family: var(--display); font-size: 1.75rem; color: var(--bone); }
+.gh__body { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: var(--s-5); margin-top: var(--s-4); }
 .gh__subtitle { margin-bottom: 1rem; color: var(--signal-dim); }
 .langbar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--ink-2); }
 .langbar__seg { height: 100%; }

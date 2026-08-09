@@ -7,7 +7,7 @@ export default function Overture() {
   const profile = getProfile();
 
   return (
-    <section className="overture chapter" aria-label="Who">
+    <section id="engineer" className="overture chapter" aria-label="Who">
       <div className="overture__grid">
         <div className="overture__text">
           <Reveal><p className="eyebrow">001 — The engineer</p></Reveal>

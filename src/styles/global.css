@@ -23,6 +23,38 @@
 
   --edge: clamp(1.25rem, 5vw, 5rem);
   --maxw: 1280px;
+
+  /* Strength of the wash that sits between the 3D field and the content.
+     Single tuning knob — see #content::before below. */
+  --veil: 0.42;
+
+  /* ---- Type scale -------------------------------------------------------
+     Five roles, one scale. Chapters previously declared five different
+     clamp() values for what is the same level of heading, which is why the
+     hierarchy read inconsistently from section to section. */
+  --t-display: clamp(2.6rem, 8vw, 5.2rem);  /* hero name only */
+  --t-h2: clamp(2rem, 4.6vw, 3.4rem);       /* chapter headings */
+  --t-h3: clamp(1.15rem, 2.2vw, 1.5rem);    /* sub-headings */
+  --t-lead: clamp(1rem, 1.5vw, 1.14rem);    /* intro paragraphs */
+  --t-body: 0.95rem;
+  --t-meta: 0.85rem;
+
+  --lh-tight: 1.04;
+  --lh-snug: 1.28;
+  --lh-body: 1.62;
+
+  /* Measure — long-form text should never run the full grid width. */
+  --measure: 58ch;
+  --measure-tight: 46ch;
+
+  /* ---- Spacing scale ---------------------------------------------------- */
+  --s-1: 0.4rem;
+  --s-2: 0.75rem;
+  --s-3: 1.2rem;
+  --s-4: 2rem;
+  --s-5: 3.2rem;
+  --s-6: clamp(3.5rem, 8vh, 6rem);   /* between blocks within a chapter */
+  --s-7: clamp(5rem, 13vh, 9rem);    /* chapter padding */
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -34,7 +66,7 @@ body {
   color: var(--fg);
   font-family: var(--body);
   font-weight: 400;
-  line-height: 1.55;
+  line-height: var(--lh-body);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow-x: hidden;
@@ -55,12 +87,18 @@ a { color: inherit; text-decoration: none; }
   border-radius: 2px;
 }
 
-h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.02; letter-spacing: -0.02em; }
+h1, h2, h3 {
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: var(--lh-tight);
+  letter-spacing: -0.02em;
+}
+h3 { line-height: var(--lh-snug); }
 
 .eyebrow {
   font-family: var(--mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.28em;
+  font-size: 0.7rem;
+  letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--signal-dim);
 }
@@ -88,15 +126,53 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.02; l
    <body>, which is why the modal renders outside #content. */
 #content { position: relative; z-index: 2; }
 
+/* Content protection.
+   A single fixed wash between the canvas (z 0) and the content (z 2), rather
+   than opaque panels behind each text block. It sits inside #content's
+   stacking context, so it needs no extra DOM node and cannot affect the modal
+   layer.
+
+   --veil is the ONE number to adjust if the field still feels too present:
+   0 removes the wash entirely, 0.6 makes the field very faint. The scroll-
+   driven dimming lives in the shader (uIntensity), so this only sets the
+   floor. */
+#content::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 120% 90% at 50% 50%,
+      rgba(6, 7, 8, calc(var(--veil) * 0.82)) 0%,
+      rgba(6, 7, 8, var(--veil)) 70%,
+      rgba(6, 7, 8, calc(var(--veil) + 0.12)) 100%
+    );
+}
+
 .chapter {
   position: relative;
   min-height: 100vh;
-  padding: clamp(5rem, 12vh, 11rem) var(--edge);
+  padding: var(--s-7) var(--edge);
   display: flex;
   flex-direction: column;
   justify-content: center;
   max-width: var(--maxw);
   margin: 0 auto;
+}
+
+/* Chapter headings share one rhythm: label, heading, then a lead paragraph
+   constrained to a readable measure. */
+.chapter__head {
+  font-size: var(--t-h2);
+  margin: var(--s-3) 0 var(--s-3);
+}
+.chapter__lead {
+  color: var(--fg-dim);
+  font-size: var(--t-lead);
+  max-width: var(--measure);
+  margin-bottom: var(--s-6);
 }
 
 .rule {
@@ -116,6 +192,27 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.02; l
   }
 }
 
+@media (max-width: 900px) {
+  :root { --measure: 52ch; }
+}
+
 @media (max-width: 720px) {
-  .chapter { min-height: auto; padding-top: clamp(4rem, 14vh, 7rem); padding-bottom: clamp(4rem, 14vh, 7rem); }
+  :root {
+    --s-6: clamp(2.6rem, 6vh, 3.6rem);
+    --s-7: clamp(3.5rem, 9vh, 5rem);
+    --measure: 100%;
+    --measure-tight: 100%;
+  }
+  .chapter { min-height: auto; }
+  /* Text occupies far more of a narrow viewport, so the field is pushed
+     further back rather than lighter. */
+  :root { --veil: 0.5; }
+}
+
+@media (max-width: 390px) {
+  :root {
+    --edge: 1.1rem;
+    --t-h2: 1.75rem;
+    --t-display: 2.3rem;
+  }
 }

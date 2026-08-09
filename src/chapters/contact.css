@@ -5,8 +5,8 @@
   animation: breathe 3s ease-in-out infinite;
 }
 @keyframes breathe { 0%,100% { transform: scale(1); opacity: 0.8; } 50% { transform: scale(1.6); opacity: 1; } }
-.contact__head { font-size: clamp(2.2rem, 7vw, 5rem); margin: 1.2rem 0; }
-.contact__sub { color: var(--fg-dim); max-width: 46ch; margin-bottom: 2.5rem; }
+.contact__head { font-size: var(--t-h2); margin: var(--s-3) 0; }
+.contact__sub { color: var(--fg-dim); font-size: var(--t-lead); max-width: var(--measure-tight); margin-bottom: var(--s-5); }
 .contact__primary {
   display: inline-flex; align-items: center; gap: 0.7rem; font-family: var(--mono);
   font-size: clamp(0.95rem, 2.4vw, 1.3rem); color: var(--bone);
@@ -14,11 +14,11 @@
   transition: all 0.4s ease; margin-bottom: 2.5rem;
 }
 .contact__primary:hover { border-color: var(--signal); color: var(--signal); box-shadow: 0 0 40px -8px var(--signal); }
-.contact__links { list-style: none; display: flex; gap: 1.5rem; flex-wrap: wrap; justify-content: center; margin-bottom: 5rem; }
+.contact__links { list-style: none; display: flex; gap: var(--s-4); flex-wrap: wrap; justify-content: center; margin-bottom: var(--s-6); }
 .contact__links a { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--fg-dim); font-family: var(--mono); font-size: 0.82rem; transition: color 0.3s ease; }
 .contact__links a:hover { color: var(--signal); }
 .contact__footer { display: flex; justify-content: space-between; width: 100%; max-width: var(--maxw); gap: 1rem; flex-wrap: wrap; padding-top: 2rem; border-top: 1px solid var(--line); }
 @media (max-width: 560px) { .contact__footer { flex-direction: column; align-items: center; text-align: center; } }
 
-.contact__bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; opacity: 0.14; -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 0%, transparent 72%); mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 0%, transparent 72%); }
+.contact__bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; opacity: 0.1; -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 0%, transparent 72%); mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 0%, transparent 72%); }
 .contact__bg img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(0.5) brightness(0.7); }

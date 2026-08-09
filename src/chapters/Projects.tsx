@@ -62,7 +62,7 @@ export default function Projects() {
   const active = open === null ? null : projects[open];
 
   return (
-    <section className="projects chapter" aria-label="Projects">
+    <section id="projects" className="projects chapter" aria-label="Projects">
       <Reveal><p className="eyebrow">004 — Built things</p></Reveal>
       <Reveal delay={0.05}>
         <h2 className="projects__head">Selected work</h2>
@@ -82,14 +82,13 @@ export default function Projects() {
             whileHover={{ y: -6 }}
             aria-label={`Open case study: ${p.title}`}
           >
-            <span className="objcard__glyph" aria-hidden />
             <span className="objcard__idx coord">{String(i + 1).padStart(2, '0')}</span>
             <span className="objcard__kind coord">{p.kind}</span>
             <span className="objcard__title">{p.title}</span>
             <span className="objcard__stack">
               {p.stack.slice(0, 4).map((s) => <span key={s} className="chip">{s}</span>)}
             </span>
-            <span className="objcard__cue"><FiArrowUpRight /></span>
+            <span className="objcard__cue">Explore <FiArrowUpRight aria-hidden /></span>
           </motion.button>
         ))}
       </div>

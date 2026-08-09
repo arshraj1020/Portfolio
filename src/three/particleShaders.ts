@@ -1,6 +1,11 @@
 // Custom GLSL for the particle field. Particles morph between three target
 // buffers (sphere -> name -> scatter) driven by two uniforms, with a
 // cursor-reactive displacement and soft round sprites.
+//
+// The field is ATMOSPHERE, not content. Peak brightness is deliberately low:
+// additive blending means overlapping sprites sum toward white, so a per-sprite
+// alpha that looks reasonable in isolation blows out wherever density is high —
+// which is exactly where the assembled name sits.
 
 export const particleVertex = /* glsl */ `
   uniform float uTime;
@@ -10,6 +15,10 @@ export const particleVertex = /* glsl */ `
   uniform float uPointerStrength;
   uniform float uSize;
   uniform float uReveal;   // 0..1 global fade-in of the field
+  uniform float uIntensity; // 0..1 scroll-driven presence; low behind content
+  uniform float uDrift;    // 0..1 ambient motion, 0 under reduced motion
+  uniform float uFogNear;  // world depth where fading begins
+  uniform float uFogFar;   // world depth where particles are fully faded
 
   attribute vec3 aName;    // target: assembled name
   attribute vec3 aScatter; // target: end scatter
@@ -27,8 +36,8 @@ export const particleVertex = /* glsl */ `
 
     // ambient drift so nothing is ever perfectly static
     float t = uTime * 0.25 + aSeed * 6.2831;
-    pos.x += sin(t) * 0.02 * (1.0 - uMorphA);
-    pos.y += cos(t * 1.3) * 0.02 * (1.0 - uMorphA);
+    pos.x += sin(t) * 0.02 * (1.0 - uMorphA) * uDrift;
+    pos.y += cos(t * 1.3) * 0.02 * (1.0 - uMorphA) * uDrift;
 
     // cursor push — realistic falloff.
     // Guard the length before dividing: normalize(vec2(0.0)) is undefined and
@@ -44,10 +53,18 @@ export const particleVertex = /* glsl */ `
 
     // Behind the camera -mv.z goes negative, which yields a negative point
     // size (undefined behaviour / flicker). Clamp the depth divisor.
+    // The upper clamp is low on purpose: a few very near particles rendering as
+    // large discs is what reads as "bright blobs" over text.
     float size = uSize * (0.6 + aSeed * 0.8);
-    gl_PointSize = clamp(size * (300.0 / max(-mv.z, 0.1)), 1.0, 64.0);
+    gl_PointSize = clamp(size * (300.0 / max(-mv.z, 0.1)), 1.0, 22.0);
 
-    vAlpha = uReveal * (0.45 + aSeed * 0.55);
+    // Depth attenuation. Scene fog does not apply to a raw ShaderMaterial
+    // unless the fog chunks are compiled in, so distance fading is done here
+    // directly — it is what gives the field depth instead of a flat wall.
+    float depth = -mv.z;
+    float depthFade = 1.0 - smoothstep(uFogNear, uFogFar, depth);
+
+    vAlpha = uReveal * uIntensity * depthFade * (0.22 + aSeed * 0.38);
   }
 `;
 
@@ -61,7 +78,13 @@ export const particleFragment = /* glsl */ `
     vec2 uv = gl_PointCoord - 0.5;
     float r = length(uv);
     if (r > 0.5) discard;
+
+    // A gentler falloff than a linear smoothstep: the previous curve put a hard
+    // near-white centre on every sprite, and additively blending thousands of
+    // those is what produced the glare behind headings.
     float soft = smoothstep(0.5, 0.0, r);
+    soft *= soft;
+
     vec3 col = mix(uColorEdge, uColorCore, soft);
     gl_FragColor = vec4(col, soft * vAlpha);
   }

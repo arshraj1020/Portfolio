@@ -60,6 +60,12 @@ export default function ParticleField({ count = 6500 }: Props) {
       uColorEdge: { value: new THREE.Color('#5f9fc4') },
     };
     return { geometry: g, uniforms: u };
+    // `fontsReady` is intentionally a dependency even though it is not read in
+    // here. sampleText() measures glyphs off a 2D canvas, so the result depends
+    // on which font is actually loaded at call time — an invisible input that
+    // the linter cannot see. Removing it would leave the name permanently
+    // sampled from the Georgia fallback.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [N, mobile, fontsReady]);
 
   // Free the old GPU buffers when the geometry is rebuilt (breakpoint cross,

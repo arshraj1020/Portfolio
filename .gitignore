@@ -9,3 +9,11 @@ dist
 
 # 6.3 MB YOLO model weight — build output, not source. Do not commit or deploy.
 yolov8n.pt
+
+# Environment. Real values are never committed; the template deliberately is.
+.env
+.env.*
+!.env.example
+
+# Test coverage output
+coverage

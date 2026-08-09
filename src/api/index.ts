@@ -9,3 +9,5 @@
 export * from './types';
 export * from './portfolio';
 export * from './engineering';
+export * from './vakilconnect-types';
+export * from './vakilconnect';

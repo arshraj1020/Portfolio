@@ -1,16 +1,28 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { FiArrowUpRight, FiGithub, FiX } from 'react-icons/fi';
+import { FiArrowUpRight, FiGithub, FiPlay, FiX } from 'react-icons/fi';
 import Reveal from '../components/Reveal';
-import { getProjects } from '../api';
+import Overlay from '../components/Overlay';
+import { getProjects, type PlaygroundId } from '../api';
 import { getLenis } from '../hooks/useLenis';
 import './projects.css';
+
+// Lazily loaded: the demo is a self-contained application that most visitors
+// will never open, so it must not sit in the initial bundle.
+const VakilConnectPlayground = lazy(
+  () => import('../playground/VakilConnectPlayground')
+);
 
 /** Each project is an object in the world; selecting one unfolds its case study. */
 export default function Projects() {
   const projects = getProjects();
   const [open, setOpen] = useState<number | null>(null);
+  const [playground, setPlayground] = useState<PlaygroundId | null>(null);
+  // Held until the case study has finished animating out. Two elements with
+  // aria-modal="true" must never be in the accessibility tree at once, and the
+  // exit animation would otherwise overlap the demo opening.
+  const [pendingPlayground, setPendingPlayground] = useState<PlaygroundId | null>(null);
   const lastFocused = useRef<HTMLElement | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -85,7 +97,14 @@ export default function Projects() {
       {/* Portalled to <body>: #content has z-index 2, which would otherwise trap
           the overlay beneath the progress rail (z-index 40). */}
       {createPortal(
-        <AnimatePresence>
+        <AnimatePresence
+          onExitComplete={() => {
+            if (pendingPlayground) {
+              setPlayground(pendingPlayground);
+              setPendingPlayground(null);
+            }
+          }}
+        >
           {active && (
             <motion.div
               className="proj-modal"
@@ -137,17 +156,45 @@ export default function Projects() {
                   </div>
                 </div>
 
-                {active.github && (
-                  <a className="proj-detail__link" href={active.github} target="_blank" rel="noreferrer">
-                    <FiGithub /> View on GitHub <FiArrowUpRight />
-                  </a>
-                )}
+                <div className="proj-detail__actions">
+                  {active.playground && (
+                    <button
+                      type="button"
+                      className="proj-detail__demo"
+                      onClick={() => {
+                        // Swap rather than stack: nested dialogs make Escape
+                        // ambiguous and focus management fragile. The demo opens
+                        // once this modal's exit completes.
+                        setPendingPlayground(active.playground!);
+                        close();
+                      }}
+                    >
+                      <FiPlay /> Open interactive demo
+                    </button>
+                  )}
+
+                  {active.github && (
+                    <a className="proj-detail__link" href={active.github} target="_blank" rel="noreferrer">
+                      <FiGithub /> View on GitHub <FiArrowUpRight />
+                    </a>
+                  )}
+                </div>
               </motion.article>
             </motion.div>
           )}
         </AnimatePresence>,
         document.body
       )}
+
+      <Overlay
+        open={playground === 'vakilconnect'}
+        onClose={() => setPlayground(null)}
+        label="VakilConnect interactive demo"
+      >
+        <Suspense fallback={<p className="pg__state coord">Loading demo…</p>}>
+          <VakilConnectPlayground onClose={() => setPlayground(null)} />
+        </Suspense>
+      </Overlay>
     </section>
   );
 }

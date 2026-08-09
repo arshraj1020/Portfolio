@@ -63,7 +63,14 @@ export interface Project {
   /** Only set when a deployed URL is actually known. */
   live?: string;
   form: ProjectForm;
+  /**
+   * Identifies an interactive demo for this project. Data-driven so the UI
+   * never has to branch on a project title.
+   */
+  playground?: PlaygroundId;
 }
+
+export type PlaygroundId = 'vakilconnect';
 
 export type SkillGroup =
   | 'Languages'

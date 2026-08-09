@@ -66,6 +66,19 @@
   font-family: var(--mono); font-size: 0.85rem; color: var(--signal);
   border-bottom: 1px solid var(--signal-dim); padding-bottom: 3px;
 }
+.proj-detail__actions { display: flex; align-items: center; gap: 1.6rem; flex-wrap: wrap; }
+.proj-detail__demo {
+  display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 2rem;
+  font-family: var(--mono); font-size: 0.85rem; letter-spacing: 0.04em;
+  color: var(--void); background: var(--signal); border: 1px solid var(--signal);
+  padding: 0.7rem 1.15rem; border-radius: 2px; cursor: pointer;
+  transition: opacity 0.25s ease;
+}
+.proj-detail__demo:hover { opacity: 0.86; }
+@media (max-width: 560px) {
+  .proj-detail__actions { gap: 1rem; }
+  .proj-detail__demo { width: 100%; justify-content: center; }
+}
 @media (max-width: 680px) {
   .objcard { grid-template-columns: 1fr auto; grid-template-areas: "idx cue" "title title" "kind kind" "stack stack"; }
   .objcard__glyph { display: none; }

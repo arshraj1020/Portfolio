@@ -113,6 +113,7 @@ export const projects: Project[] = [
     ],
     github: 'https://github.com/arshraj1020/vakil-connect',
     form: 'monolith',
+    playground: 'vakilconnect',
   },
   {
     title: 'AI-Powered Traffic Incident Analysis System',

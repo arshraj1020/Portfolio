@@ -46,7 +46,7 @@ export default function Opening() {
         </motion.h1>
 
         <motion.p className="opening__role" {...rise(1.2)}>
-          Backend&nbsp;/ AI Engineer
+          {profile.headline}
         </motion.p>
 
         <motion.p className="opening__tag" {...rise(1.35)}>

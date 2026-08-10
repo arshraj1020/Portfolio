@@ -1,10 +1,13 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useRef } from 'react';
+import { FiUser } from 'react-icons/fi';
 import { useLenis } from './hooks/useLenis';
 import { useScrollDriver } from './hooks/useScrollProgress';
 import { usePointerTracking } from './hooks/usePointer';
+import { useRecruiterMode } from './hooks/useRecruiterMode';
 
 import Loader from './components/Loader';
 import ProgressRail from './components/ProgressRail';
+import './components/recruitertoggle.css';
 
 import Opening from './chapters/Opening';
 import Overture from './chapters/Overture';
@@ -26,10 +29,16 @@ const Scene = lazy(() => import('./three/Scene'));
 // before the chunk arrives and nothing shifts when it does.
 const EngineeringLog = lazy(() => import('./chapters/EngineeringLog'));
 
+// Most visitors never switch modes, so it stays off the critical path.
+const RecruiterMode = lazy(() => import('./recruiter/RecruiterMode'));
+
 export default function App() {
   useLenis();
   useScrollDriver();
   usePointerTracking();
+
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const { active: recruiter, enter, exit } = useRecruiterMode(triggerRef);
 
   return (
     <>
@@ -39,22 +48,42 @@ export default function App() {
         <Scene />
       </Suspense>
 
-      <ProgressRail />
+      {/* Portfolio chrome is hidden in recruiter mode — the rail tracks chapter
+          progress that no longer applies. */}
+      {!recruiter && <ProgressRail />}
 
-      <main id="content">
-        <Opening />
-        <Overture />
-        <Research />
-        <Skills />
-        <Projects />
-        <Suspense fallback={<section className="log chapter" aria-label="Engineering log" />}>
-          <EngineeringLog />
+      {!recruiter && (
+        <button
+          ref={triggerRef}
+          type="button"
+          className="modetoggle"
+          onClick={() => enter()}
+        >
+          <FiUser aria-hidden />
+          Recruiter mode
+        </button>
+      )}
+
+      {recruiter ? (
+        <Suspense fallback={<main className="rec" aria-busy="true" />}>
+          <RecruiterMode onExit={() => exit()} onExitTo={(sel) => exit(sel)} />
         </Suspense>
-        <Experience />
-        <GitHub />
-        <Achievements />
-        <Contact />
-      </main>
+      ) : (
+        <main id="content">
+          <Opening />
+          <Overture />
+          <Research />
+          <Skills />
+          <Projects />
+          <Suspense fallback={<section className="log chapter" aria-label="Engineering log" />}>
+            <EngineeringLog />
+          </Suspense>
+          <Experience />
+          <GitHub />
+          <Achievements />
+          <Contact />
+        </main>
+      )}
     </>
   );
 }

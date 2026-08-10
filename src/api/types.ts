@@ -12,6 +12,8 @@
 
 export interface Profile {
   name: string;
+  /** The single-line role statement, e.g. "Backend / AI Engineer". */
+  headline: string;
   roles: string[];
   location: string;
   email: string;

@@ -127,6 +127,13 @@ export default function Projects() {
             >
               <motion.article
                 className="proj-detail"
+                /* This element is the scroll container (max-height + overflow-y).
+                   `lenis.stop()` makes Lenis call preventDefault() on EVERY wheel
+                   and touchmove in the document, which cancels native scrolling
+                   here too. Lenis checks the composed path for this attribute and
+                   returns *before* that preventDefault, so marking the container
+                   is what lets it scroll while the page stays locked. */
+                data-lenis-prevent
                 initial={{ y: 40, opacity: 0, scale: 0.98 }}
                 animate={{ y: 0, opacity: 1, scale: 1 }}
                 exit={{ y: 20, opacity: 0 }}

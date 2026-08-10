@@ -13,8 +13,12 @@
 .overlay__panel {
   position: relative;
   width: min(1040px, 100%);
+  /* dvh accounts for mobile browser chrome; vh is the fallback. */
   max-height: 88vh;
+  max-height: 88dvh;
   overflow-y: auto;
+  /* Reaching either end must not chain the gesture into the locked page. */
+  overscroll-behavior: contain;
   background: var(--ink);
   border: 1px solid var(--line-strong);
 }
@@ -26,7 +30,9 @@
   }
   .overlay__panel {
     max-height: 100vh;
+    max-height: 100dvh;
     min-height: 100vh;
+    min-height: 100dvh;
     width: 100%;
     border: 0;
   }

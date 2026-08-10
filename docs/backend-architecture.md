@@ -66,6 +66,7 @@ ceremony.
 | `GET` | `/api/engineering/{entryId}` | 404 `ENTRY_NOT_FOUND` |
 | `GET` | `/api/architecture/{projectId}` | 404 `ARCHITECTURE_NOT_FOUND` |
 | `GET` | `/api/recruiter` | Derived summary |
+| `GET` | `/api/github` | Live GitHub snapshot, cached 15 min |
 
 All read-only, all public. **No authentication**, because none of these
 endpoints has anything to protect. Adding a login to a public portfolio to
@@ -107,6 +108,73 @@ reaching the repository.
 Origins come from `PORTFOLIO_FRONTEND_URL` and are listed explicitly.
 `allowedOrigins("*")` is not used: it is invalid with credentials, and would
 have to be unwound the moment an authenticated endpoint appears.
+
+## GitHub integration
+
+```
+browser -> GET /api/github -> GitHubController -> GitHubService -> GitHubClient -> api.github.com
+```
+
+The browser never talks to GitHub. Two reasons, and the second is the one that
+matters: an unauthenticated browser call is limited to 60 requests/hour **per
+visitor IP**, and an authenticated one would require shipping a token inside
+the JavaScript bundle, where it is not a token any more.
+
+### The token
+
+`GITHUB_TOKEN` is read from the environment and is **optional**. Every endpoint
+used is public and works unauthenticated; a token only raises the ceiling from
+60 to 5000 requests/hour. It travels in exactly one direction — backend to
+GitHub, as an `Authorization: Bearer` header — and it is:
+
+* never returned in a response (`GitHubDto` has no field that could hold it),
+* never logged (the startup line records *that* a token exists, not its value),
+* never present in browser code (`.env.example` documents its absence, and a
+  frontend test scans every source file for `VITE_GITHUB_TOKEN`, any
+  `import.meta.env.*TOKEN`, and any reference to `api.github.com`).
+
+### Caching
+
+One `AtomicReference<Snapshot>` with a 15-minute TTL. No Caffeine, no
+`@EnableCaching`, no Redis, no database table: the cache holds exactly one
+value for the whole application, so a cache abstraction would be more code than
+the thing it abstracts. At worst one upstream call per 15 minutes, which keeps
+even the unauthenticated limit irrelevant no matter how much traffic arrives.
+
+Two requests arriving after expiry can both call GitHub. That is a duplicate
+request, not a correctness problem, and locking to prevent it would cost more
+than the occasional extra call.
+
+**A failed refresh does not serve the previous snapshot.** Stale data wearing a
+fresh timestamp is exactly the kind of confident-but-wrong display this
+portfolio is built to avoid.
+
+### What is deliberately absent
+
+| Not shown | Why |
+|---|---|
+| Contribution heatmap | GitHub publishes **no public REST endpoint** for it. It exists only in the authenticated GraphQL API and in profile HTML. Scraping and undocumented endpoints are both out of scope, so the grid states that it has no data. |
+| Followers / following | Vanity metrics. They previously occupied two of the three headline statistics on the section. |
+| Byte-accurate language shares | Would need `GET /repos/{owner}/{repo}/languages` **per repository**, multiplying the request count by the size of the account. The API returns a count of repositories by *primary* language instead, and the UI says so in as many words. |
+| Private repositories | Filtered out in the service, not merely absent because no token is configured — so adding a token can never start publishing private work. |
+| Forks | They are not the author's engineering. |
+
+### Failure mapping
+
+| Upstream | Code | HTTP |
+|---|---|---|
+| Connection refused, DNS failure, timeout | `GITHUB_UNAVAILABLE` | 503 |
+| 403/429 **with** `X-RateLimit-Remaining: 0` | `GITHUB_RATE_LIMITED` | 503 |
+| 403 with quota remaining, 5xx, unparseable body | `GITHUB_UNAVAILABLE` | 503 |
+| 404 | `GITHUB_USER_NOT_FOUND` | 404 |
+
+GitHub's own response body is never read and never forwarded. The codes above
+are our vocabulary, decided at the call site, and they reuse the same
+`ApiError` envelope as every other failure.
+
+Nothing calls GitHub during startup, so a GitHub outage degrades one section
+and nothing else. `GitHubDegradationIT` boots the whole application with the
+GitHub base URL pointed at a closed port and asserts exactly that.
 
 ---
 
@@ -171,9 +239,17 @@ TypeScript optional-property contract.
 |---|---|---|
 | `HealthControllerTest` | `@WebMvcTest` | nothing |
 | `EngineeringControllerTest` | `@WebMvcTest` | nothing |
+| `EngineeringValidationTest` | `@WebMvcTest` | nothing |
 | `ArchitectureControllerTest` | `@WebMvcTest` | nothing |
+| `GitHubControllerTest` | `@WebMvcTest` | nothing |
+| `GitHubClientTest` | plain JUnit + `MockRestServiceServer` | nothing |
+| `GitHubServiceTest` | plain JUnit + injected `Clock` | nothing |
+| `GitHubTokenSafetyTest` | plain JUnit + Logback `ListAppender` | nothing |
 | `ProjectApiIT` | `@SpringBootTest` | Docker |
 | `RecruiterApiIT` | `@SpringBootTest` | Docker |
+| `SchemaMigrationIT` | `@SpringBootTest` | Docker |
+| `GitHubDegradationIT` | `@SpringBootTest` | Docker |
+| `RouteRegistrationIT` | `@SpringBootTest` | Docker |
 
 Integration tests run against a **real PostgreSQL 16 in Testcontainers**, not
 H2. The schema uses `CHECK` constraints and PostgreSQL-flavoured migrations, so
@@ -181,9 +257,51 @@ an in-memory substitute would be testing a different database than the one that
 runs in production — which is exactly the class of defect Testcontainers exists
 to catch.
 
-`AbstractPostgresIT` is annotated `@EnabledIf("dockerAvailable")`, so `mvn test`
-still passes on a machine without Docker rather than failing for an
-environmental reason. Run it with Docker to actually exercise the migrations.
+There is no Docker guard. An earlier `@EnabledIf("dockerAvailable")` meant the
+integration tests skipped silently on a machine without Docker — and, worse,
+one version of it let Spring fall back to the *developer's own database* and
+migrate it. The tests now fail loudly if Testcontainers cannot start, because a
+green run that proved nothing is the worse outcome.
+
+### Route registration is asserted, not assumed
+
+`RouteRegistrationIT` reads the `RequestMappingHandlerMapping` the real
+application builds and asserts that every documented route is in it, including
+`GET /api/github` bound to `GitHubController#snapshot`. It then performs the
+request and asserts a 200 snapshot body with **no `error` field**.
+
+This exists because a green suite did not previously imply a working route.
+`@WebMvcTest(GitHubController.class)` registers the named controller *directly*,
+so it proves the mapping annotation is right and says nothing about whether the
+running application would find the class. `GitHubDegradationIT` did cover the
+real context, but only in the outage configuration and only by asserting 503 —
+a guarantee a reader has to derive rather than read.
+
+The route list is a constant in the test. Adding a controller without adding it
+there is a one-line failure, so the next endpoint cannot silently fail to
+register either.
+
+`StartupRouteLog` prints the same list at INFO on startup, which turns "is the
+server I am curling the one I just built?" into a glance at the log.
+
+### The GitHub tests never touch GitHub
+
+Every one of them stubs the transport: `MockRestServiceServer` for the client,
+a counting fake for the service, a stub service for the controller, and a
+closed port for the integration test. A suite whose result depends on a third
+party's availability and rate limit is not a suite.
+
+Time is injected through a `Clock` bean, so cache-expiry behaviour is asserted
+by moving a fake clock rather than by sleeping. A sleeping test is a slow test
+that still flakes.
+
+Four properties are asserted directly because they are the ones that would
+matter if they were ever wrong:
+
+1. the token is sent to GitHub and appears in no response body,
+2. the token appears in no log line and in no exception message or stack trace,
+3. an absent token is a supported configuration, not a startup failure,
+4. an unreachable GitHub does not prevent the application from starting.
 
 ---
 

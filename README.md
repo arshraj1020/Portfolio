@@ -1,98 +1,128 @@
 # Arsh Raj — Portfolio
 
-A cinematic, single-experience portfolio for **Arsh Raj** — AI Engineer, Computer
-Vision Researcher, Machine Learning Engineer, and Full-Stack Developer.
+A full-stack engineering portfolio. The frontend is a single scrolling
+experience with a GLSL particle system behind it; the backend is a Spring Boot
+API that serves the project catalogue, the engineering log, the architecture
+documents and a live GitHub snapshot.
 
-Instead of sections, the site moves through **chapters**. A single particle system
-runs behind the whole page: it assembles the name *ARSH RAJ* from thousands of
-points as you begin to scroll, holds through the story, and dissolves into a single
-point of light at the contact chapter.
+The site runs with or without the backend. `VITE_DATA_SOURCE=demo` reads local
+data and makes **zero** network requests; `api` reads the Spring Boot service
+and, if it is unreachable, shows an error rather than quietly serving stale
+local data.
 
-## Stack
-
-- **React 18 + TypeScript + Vite**
-- **Three.js** via **@react-three/fiber** — the particle universe
-- **Custom GLSL shaders** — particle morphing, cursor physics, soft sprites
-- **Framer Motion** — orchestrated reveals and micro-interactions
-- **Lenis** — inertial smooth scrolling
-- **react-icons** — iconography
-
-> Note on versions: this project pins React 18 + R3F 8 (rather than React 19 + R3F 9)
-> because that pairing installs cleanly and avoids peer-dependency conflicts, so
-> `npm install && npm run dev` works on a fresh machine without flags.
-
-## Run locally
+## Local development
 
 ```bash
+# frontend — http://localhost:5173
 npm install
 npm run dev
+
+# backend — http://localhost:8080  (optional; needs Java 21 + PostgreSQL 16)
+cd backend
+mvn spring-boot:run
 ```
 
-Then open the URL Vite prints (usually `http://localhost:5173`).
+To point the frontend at the backend, put this in `.env.local`:
 
-## Build
+```
+VITE_DATA_SOURCE=api
+VITE_API_BASE_URL=http://localhost:8080
+```
+
+Checks: `npm run build && npm run test:run && npm run lint`, and `mvn clean
+verify` in `backend/` (integration tests need Docker). More in
+[docs/development.md](docs/development.md).
+
+## Environment variables
+
+**Frontend** — build-time only. Vite inlines these into the bundle, so nothing
+here may ever be a secret.
+
+| Variable | Required | Notes |
+|---|---|---|
+| `VITE_DATA_SOURCE` | no | `api` switches to the backend. Anything else means demo. |
+| `VITE_API_BASE_URL` | with `api` | Base URL of the backend. No trailing slash needed. |
+
+**Backend** — runtime. Required only under `SPRING_PROFILES_ACTIVE=prod`, which
+removes every development default so a missing value stops startup.
+
+| Variable | Required in prod | Notes |
+|---|---|---|
+| `PORT` | injected by host | Falls back to `PORTFOLIO_PORT`, then 8080. |
+| `PORTFOLIO_DB_URL` | **yes** | **JDBC** URL: `jdbc:postgresql://host:5432/db` |
+| `PORTFOLIO_DB_USER` | **yes** | |
+| `PORTFOLIO_DB_PASSWORD` | **yes** | |
+| `PORTFOLIO_FRONTEND_URL` | **yes** | Comma-separated origins for CORS. No wildcard. |
+| `GITHUB_USERNAME` | **yes** | Not a secret. |
+| `GITHUB_TOKEN` | no | Optional. Raises GitHub's limit from 60/hr to 5000/hr. |
+
+There is deliberately **no `VITE_GITHUB_TOKEN`**. GitHub is called only by the
+backend; a token in a `VITE_` variable ships inside the JavaScript bundle and
+is not a secret any more. A test scans every source file to keep it that way.
+
+## Production deployment
+
+Frontend on Vercel, backend as one Spring Boot service, database as managed
+PostgreSQL. Nothing else — no containers to orchestrate, no cache tier, no
+queue.
+
+```
+Vercel (static)  ──►  Spring Boot service  ──►  managed PostgreSQL
+                              │
+                              └──►  api.github.com   (backend only)
+```
 
 ```bash
-npm run build      # type-checks, then builds to /dist
-npm run preview    # preview the production build
+# backend build and start
+mvn -B -DskipTests clean package
+java -jar target/portfolio-backend-0.1.0-SNAPSHOT.jar
 ```
 
-## Deploy to Vercel
+Set `SPRING_PROFILES_ACTIVE=prod`. Flyway migrates on startup; health check is
+`GET /api/health`. Full runbook, including the `postgres://` → JDBC conversion
+that catches most people out: [docs/deployment.md](docs/deployment.md).
 
-The repo is Vercel-ready (`vercel.json` included).
-
-1. Push this folder to a GitHub repository.
-2. In Vercel: **New Project → Import** the repo.
-3. Framework preset: **Vite**. Build command `npm run build`, output `dist`.
-4. Deploy. No environment variables are required.
-
-Or from the CLI:
-
-```bash
-npm i -g vercel
-vercel
-```
-
-## Project structure
+## Architecture
 
 ```
-public/                     # optimized portrait photos
-src/
-  App.tsx                   # mounts scene, hooks, and all chapters in order
-  main.tsx                  # entry
-  data/content.ts           # SINGLE SOURCE OF TRUTH — all résumé/GitHub data
-  hooks/
-    useLenis.ts             # smooth scroll
-    useScrollProgress.ts    # scroll store shared with the 3D layer
-    usePointer.ts           # cursor tracking for particle physics
-  three/
-    Scene.tsx               # R3F canvas + camera + fog
-    ParticleField.tsx       # the continuous particle system
-    particleShaders.ts      # custom GLSL (vertex + fragment)
-    sampleText.ts           # samples "ARSH RAJ" into 3D point targets
-  chapters/                 # each chapter + its scoped CSS
-    Opening, Overture, Research, Skills, Projects,
-    Experience, GitHub, Achievements, Contact
-  components/
-    Loader, ProgressRail, Reveal, Counter, ContribGrid
-  styles/global.css         # design tokens + reset
+components  ->  src/api  ->  [ demo data | HTTP client ]  ->  Spring Boot  ->  PostgreSQL
+                                                                    └──────►  GitHub REST
 ```
 
-## Editing content
+One dependency direction. Components never import `src/data`, never call
+`fetch`, and never see a backend DTO — asserted by test. `fetch` exists in
+exactly one file, `src/api/http.ts`.
 
-Everything on the page reads from **`src/data/content.ts`** — experience, projects,
-skills, GitHub repos, achievements, links. Change it there and the whole site updates.
-No copy is hard-coded inside components.
+The backend is a modular monolith: read-only endpoints, no authentication,
+because nothing here is private. Flyway owns the schema and Hibernate runs in
+`validate` mode, so a running process can never alter it.
 
-## Notes
+- [docs/portfolio-architecture.md](docs/portfolio-architecture.md) — frontend and the 3D layer
+- [docs/backend-architecture.md](docs/backend-architecture.md) — API, schema, GitHub integration, testing
+- [docs/development.md](docs/development.md) — day-to-day workflow
+- [docs/deployment.md](docs/deployment.md) — production runbook
 
-- **60 FPS focus:** device-pixel-ratio is clamped, particle count halves on mobile,
-  the scroll store updates the 3D layer without triggering React re-renders, and the
-  Three scene is lazy-loaded so first paint stays fast.
-- **Accessibility:** `prefers-reduced-motion` disables Lenis and animation; the name
-  is present as a real `<h1>` for screen readers and SEO; focus styles are visible.
-- **Photos** are converted from HEIC and downscaled for the web.
-- **Overlays** (the project case-study modal) are portalled to `<body>` — `#content`
-  sets `z-index: 2`, which creates a stacking context that would otherwise trap them.
+## API
 
-Built for Arsh Raj · officialarshraj@gmail.com
+All read-only, all public, all returning one error envelope.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/health` | `{"status":"UP"}` |
+| `GET /api/projects` · `/{projectId}` | Project catalogue |
+| `GET /api/engineering` · `/{entryId}` | Engineering log (`?category=` filter) |
+| `GET /api/architecture/{projectId}` | Architecture document |
+| `GET /api/recruiter` | Derived one-page summary |
+| `GET /api/github` | Live GitHub snapshot, cached 15 minutes |
+
+```json
+{ "error": "GITHUB_UNAVAILABLE", "message": "GitHub could not be reached",
+  "status": 503, "path": "/api/github", "timestamp": "2026-08-10T…Z" }
+```
+
+`error` is a stable token from our own vocabulary. Stack traces, SQL, exception
+text and upstream response bodies are never returned.
+
+---
+
+Arsh Raj · officialarshraj@gmail.com · [github.com/arshraj1020](https://github.com/arshraj1020)

@@ -104,7 +104,47 @@ TypeScript does the heavy lifting — `strict`, `noUnusedLocals`,
 - **Only `VITE_`-prefixed variables reach browser code, and anything that reaches
   browser code is public** — it is embedded in the JS bundle. Never put an API
   key, token, or secret in a `VITE_` variable.
-- Nothing is required to run the app today; the frontend makes no network calls.
+- Nothing is required in demo mode; the frontend makes no network calls at all.
+- `VITE_DATA_SOURCE=api` plus `VITE_API_BASE_URL` points the site at the backend.
+
+### The test suite ignores your `.env.local`
+
+`vite.config.ts` pins `VITE_DATA_SOURCE=demo` for the whole test run.
+
+This is not tidiness. Vite loads `.env.local` in test mode too, so setting
+`VITE_DATA_SOURCE=api` there to try the backend by hand silently flipped **every
+test** into API mode — 88 failures across 11 files, none of them caused by the
+code under test. A suite whose result depends on an untracked local file is not
+a suite. Tests that need API mode opt in with `vi.stubEnv`.
+
+### Is the running server the one you just built?
+
+The backend logs its mapped routes at startup:
+
+```
+Mapped 8 API routes: GET /api/architecture/{projectId}, GET /api/engineering, …
+```
+
+If a route you expect is missing from that line, the process is running older
+code — `mvn clean verify` does not restart an app you started earlier, and
+`clean` deletes `target/` out from under it while it keeps serving the classes
+it already loaded. Stop it, rebuild, start again.
+
+### GitHub
+
+There is no `VITE_GITHUB_TOKEN` and there must never be one. GitHub is called
+by the backend; the token is a backend environment variable with no `VITE_`
+prefix:
+
+```bash
+export GITHUB_USERNAME=arshraj1020   # not a secret
+export GITHUB_TOKEN=...              # OPTIONAL — raises 60/hr to 5000/hr
+```
+
+Without a token everything still works: the endpoints used are public and the
+backend caches for 15 minutes, so the unauthenticated limit is never
+approached. A frontend test scans every source file to prove no token, no
+`Authorization` header and no `api.github.com` call can exist in browser code.
 
 ---
 

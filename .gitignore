@@ -20,3 +20,11 @@ coverage
 
 # Java / Maven build output
 backend/target/
+
+# Build and test output redirected to a file.
+#
+# `backend/test.log` and `backend/project-it.log` were committed this way —
+# 570 KB of Spring auto-configuration reports containing the developer's $PATH,
+# home directory layout and installed tooling. No credentials, but nothing that
+# belongs in a public repository either, and nothing a reader ever wants.
+*.log

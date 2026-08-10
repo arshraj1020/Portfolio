@@ -129,11 +129,11 @@ describe('GitHub data honesty', () => {
     expect(github.contributions).toBeNull();
   });
 
-  it('has no language percentages until the API supplies them', () => {
-    expect(github.languages.length).toBeGreaterThan(0);
-    for (const lang of github.languages) {
-      expect(lang.share).toBeNull();
-    }
+  it('ships no local language breakdown at all', () => {
+    // Phase 12: shares are derived by the backend from the whole account.
+    // Deriving them locally from a curated subset would produce a different
+    // number wearing the same label.
+    expect(github.languages).toHaveLength(0);
   });
 
   it('carries no hardcoded relative timestamps', () => {
@@ -147,6 +147,17 @@ describe('GitHub data honesty', () => {
     for (const repo of github.repos) {
       expect(repo.url).toBe(`https://github.com/${github.handle}/${repo.name}`);
     }
+  });
+
+  it('lists only repositories verified to exist on the live account', () => {
+    // Four entries were removed in Phase 12 because their existence could not
+    // be confirmed. A curated list is only worth having if every entry is real.
+    expect(github.repos.map((r) => r.name)).toEqual([
+      'vakil-connect',
+      'road-incident-detection-system',
+      'multiple-disease-prediction',
+      'workshop_booking',
+    ]);
   });
 });
 

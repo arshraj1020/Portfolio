@@ -2,7 +2,7 @@ import { ARCHITECTURE_PROJECT_IDS } from './architecture-manifest';
 import { api, ApiRequestError, getDataSource } from './http';
 import { getProjects as getLocalProjects } from './portfolio';
 import type { ArchitectureProject } from './architecture-types';
-import type { EngineeringEntry, Project } from './types';
+import type { EngineeringEntry, GitHubSnapshot, Project } from './types';
 import type { RecruiterSummary } from './recruiter-types';
 
 /**
@@ -78,6 +78,24 @@ export async function fetchRecruiterSummary(
   if (isApi()) return api.recruiter(signal);
   const { buildRecruiterSummary } = await import('./recruiter');
   return buildRecruiterSummary();
+}
+
+/**
+ * The GitHub snapshot.
+ *
+ * API mode returns whatever GitHub said within the last cache window. Demo
+ * mode returns the SAME SHAPE built from the local repository list, with every
+ * volatile field null — star counts, timestamps and the repository total are
+ * things only GitHub knows, and demo mode does not know them.
+ *
+ * The alternative would be to call api.github.com from the browser. That needs
+ * either no token (60 requests/hour shared by every visitor's IP) or a token
+ * shipped in the bundle, which is not a token any more. The backend holds it.
+ */
+export async function fetchGitHubSnapshot(signal?: AbortSignal): Promise<GitHubSnapshot> {
+  if (isApi()) return api.github(signal);
+  const { buildDemoGitHubSnapshot } = await import('./github');
+  return buildDemoGitHubSnapshot();
 }
 
 /** Projects with a documented architecture. Manifest-driven, same in both modes. */

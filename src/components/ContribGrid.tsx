@@ -43,7 +43,7 @@ export default function ContribGrid({ weeks = null }: Props) {
         aria-label={
           hasData
             ? 'GitHub contribution activity over the past year'
-            : 'Contribution activity placeholder — live data not yet connected'
+            : 'Contribution activity unavailable — GitHub provides no public REST endpoint for it'
         }
         variants={gridV}
         initial="hidden"
@@ -74,7 +74,9 @@ export default function ContribGrid({ weeks = null }: Props) {
         </div>
       ) : (
         <p className="contrib__legend coord">
-          contribution data loads from the GitHub API — not yet connected
+          GitHub publishes no REST endpoint for contribution activity — it exists only in the
+          authenticated GraphQL API and in the profile page HTML. This portfolio uses neither,
+          so the grid is empty rather than approximated.
         </p>
       )}
     </div>

@@ -1,5 +1,5 @@
 import type { ArchitectureProject } from './architecture-types';
-import type { EngineeringEntry, Project } from './types';
+import type { EngineeringEntry, GitHubSnapshot, Project } from './types';
 import type { RecruiterSummary } from './recruiter-types';
 
 /**
@@ -158,4 +158,12 @@ export const api = {
   architecture: (projectId: string, signal?: AbortSignal) =>
     request<ArchitectureProject>(`/api/architecture/${encodeURIComponent(projectId)}`, signal),
   recruiter: (signal?: AbortSignal) => request<RecruiterSummary>('/api/recruiter', signal),
+  /**
+   * The live GitHub snapshot.
+   *
+   * Note what is NOT here: no api.github.com URL, no token, no Authorization
+   * header. The browser talks to our backend and nothing else — GitHub is
+   * reached server-side, where a credential can exist safely.
+   */
+  github: (signal?: AbortSignal) => request<GitHubSnapshot>('/api/github', signal),
 };

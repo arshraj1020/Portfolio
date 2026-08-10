@@ -1,5 +1,6 @@
 package com.arshraj.portfolio.exception;
 
+import com.arshraj.portfolio.github.GitHubUnavailableException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -96,6 +97,29 @@ public class GlobalExceptionHandler {
     return ResponseEntity.badRequest()
         .body(ApiError.withFields("VALIDATION_FAILED", "Request body is invalid", 400,
             req.getRequestURI(), fields));
+  }
+
+  /**
+   * GitHub is a third party, so its failures are not our failures.
+   *
+   * A 503 says "this section is temporarily unavailable" rather than "the
+   * portfolio is broken", and lets the frontend show a scoped error instead of
+   * an error page. GitHub's own response body is never forwarded — the code and
+   * message here are our vocabulary, chosen when the call was made.
+   */
+  @ExceptionHandler(GitHubUnavailableException.class)
+  public ResponseEntity<ApiError> handleGitHub(
+      GitHubUnavailableException ex, HttpServletRequest req) {
+    // Logged without the cause chain's body; the client gets neither.
+    log.warn("GitHub integration failed: {}", ex.getCode());
+
+    HttpStatus status =
+        "GITHUB_USER_NOT_FOUND".equals(ex.getCode())
+            ? HttpStatus.NOT_FOUND
+            : HttpStatus.SERVICE_UNAVAILABLE;
+
+    return ResponseEntity.status(status)
+        .body(ApiError.of(ex.getCode(), ex.getMessage(), status.value(), req.getRequestURI()));
   }
 
   @ExceptionHandler(Exception.class)

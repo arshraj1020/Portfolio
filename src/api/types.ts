@@ -155,6 +155,51 @@ export interface GitHubProfile {
   contributions: number[][] | null;
 }
 
+/**
+ * The live GitHub snapshot, served by `GET /api/github`.
+ *
+ * Mirrors the backend `GitHubDto` field for field. It is a SEPARATE type from
+ * `GitHubProfile` above, not a replacement, because the two describe different
+ * things: `GitHubProfile` is the local, hand-maintained description of which
+ * repositories are worth showing, and this is whatever GitHub says right now.
+ *
+ * Absent by design, and not because it was forgotten:
+ *  - followers / following — vanity metrics; they say nothing about engineering.
+ *  - the contribution graph — GitHub publishes NO REST endpoint for it. It
+ *    exists only in the authenticated GraphQL API and in profile HTML, and
+ *    this project scrapes neither. Missing is the honest state.
+ */
+export interface GitHubSnapshotRepo {
+  name: string;
+  /** Absent, blank and whitespace-only all arrive here as null. */
+  description: string | null;
+  htmlUrl: string;
+  language: string | null;
+  /** Real counts in API mode; null in demo mode, where they are unknown. */
+  stars: number | null;
+  forks: number | null;
+  /** ISO timestamp. Null in demo mode — never a hardcoded "today". */
+  updatedAt: string | null;
+}
+
+export interface GitHubSnapshotLanguage {
+  name: string;
+  /** How many repositories have this as their PRIMARY language. */
+  repoCount: number;
+  /** Percentage OF REPOSITORIES, not of bytes written. See the UI caption. */
+  share: number;
+}
+
+export interface GitHubSnapshot {
+  username: string;
+  profileUrl: string;
+  publicRepos: number | null;
+  /** When the backend last spoke to GitHub. Null in demo mode: it never did. */
+  fetchedAt: string | null;
+  repositories: GitHubSnapshotRepo[];
+  languages: GitHubSnapshotLanguage[];
+}
+
 /** Category filters for the engineering journal (Phase 9 UI). */
 export type EngineeringCategory =
   | 'Frontend'

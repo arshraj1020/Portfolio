@@ -1,0 +1,195 @@
+# Deployment
+
+The smallest shape that actually runs this application:
+
+```
+Vercel (static frontend)  ──►  one Spring Boot service  ──►  managed PostgreSQL
+                                        │
+                                        └──►  api.github.com  (backend only)
+```
+
+Three moving parts. No container orchestration, no cache tier, no queue, no
+gateway. Every one of those would add a failure mode without removing one —
+this is a read-only site with a 15-minute cache in front of its only upstream.
+
+**No provider is named below except Vercel**, which is already configured. The
+backend build and start commands are ordinary Maven and Java, so anything that
+runs a JVM will take them.
+
+---
+
+## 1. Database
+
+Provision managed PostgreSQL 16 and note the connection details.
+
+### The `postgres://` trap
+
+Managed providers hand out a URI like:
+
+```
+postgres://myuser:mypassword@db.example.com:5432/portfolio
+```
+
+**Spring cannot use that.** It needs a JDBC URL, with credentials passed
+separately:
+
+```bash
+PORTFOLIO_DB_URL=jdbc:postgresql://db.example.com:5432/portfolio
+PORTFOLIO_DB_USER=myuser
+PORTFOLIO_DB_PASSWORD=mypassword
+```
+
+If the provider requires TLS — most managed ones do — append it:
+
+```
+jdbc:postgresql://db.example.com:5432/portfolio?sslmode=require
+```
+
+This is the single most common reason a Spring Boot deployment fails on first
+boot, and the error message (`Driver claims to not accept jdbcUrl`) does not
+explain it.
+
+Nothing else is needed. Flyway creates the schema on first startup.
+
+## 2. Backend
+
+| Setting | Value |
+|---|---|
+| Java | 21 |
+| Build | `mvn -B -DskipTests clean package` |
+| Start | `java -jar target/portfolio-backend-0.1.0-SNAPSHOT.jar` |
+| Health check | `GET /api/health` → `{"status":"UP"}` |
+| Port | reads `PORT` from the environment |
+
+Tests are skipped in the build on purpose: the integration suite needs Docker,
+which a build container generally cannot provide. Run `mvn clean verify`
+locally or in CI, not on the deploy host.
+
+### Environment
+
+```bash
+SPRING_PROFILES_ACTIVE=prod          # REQUIRED. Removes all dev defaults.
+
+PORTFOLIO_DB_URL=jdbc:postgresql://…
+PORTFOLIO_DB_USER=…
+PORTFOLIO_DB_PASSWORD=…
+
+PORTFOLIO_FRONTEND_URL=https://your-site.vercel.app
+GITHUB_USERNAME=arshraj1020
+GITHUB_TOKEN=                        # optional, see below
+```
+
+**`SPRING_PROFILES_ACTIVE=prod` is not optional.** Without it the service
+inherits the development defaults and starts perfectly while pointing at
+`localhost:5432` and allowing CORS only from `localhost:5173` — a deployment
+that looks healthy, answers `curl`, and is broken in every browser. The prod
+profile has no defaults, so a missing variable stops startup with a message
+naming the property.
+
+### About `GITHUB_TOKEN`
+
+Optional, and leaving it unset is a defensible production choice. Every GitHub
+endpoint used is public, and the backend caches its snapshot for 15 minutes —
+at most one upstream call per window, against an unauthenticated limit of 60
+per hour. A token only raises the ceiling to 5000/hr, and not setting one
+removes a credential from the deployment entirely.
+
+If you do set one: a **fine-grained token with read-only access to public
+repositories**. Nothing more. It is sent only to GitHub, as an
+`Authorization: Bearer` header, and never appears in a response or a log line —
+`GitHubTokenSafetyTest` asserts both.
+
+### Migrations
+
+Flyway runs at startup, before traffic is served, from
+`backend/src/main/resources/db/migration`. There is no separate migration step
+to remember, and `spring.jpa.hibernate.ddl-auto=validate` means the application
+can check the schema but never change it.
+
+Two consequences worth knowing:
+
+* A migration failure stops the deploy. That is intended — a half-migrated
+  database serving requests is worse than a rollback.
+* On a second instance, Flyway takes a lock and the later start waits. Safe,
+  but this deployment is single-instance by design; revisit before scaling out.
+
+## 3. Frontend
+
+Vercel, using the committed `vercel.json`:
+
+| Setting | Value |
+|---|---|
+| Build | `npm run build` |
+| Output | `dist` |
+| Rewrite | `/(.*)` → `/` (single-page app) |
+
+Environment variables:
+
+```
+VITE_DATA_SOURCE=api
+VITE_API_BASE_URL=https://your-backend-url
+```
+
+**These are build-time values.** Vite inlines them into the JavaScript at build
+time, so changing either in the Vercel dashboard has no effect until you
+redeploy. There is no runtime configuration to change.
+
+That is also why no secret may ever go in a `VITE_` variable: it would be
+published in a static asset. `GITHUB_TOKEN` belongs to the backend only.
+
+## 4. Order of operations
+
+CORS makes this circular unless you go in this order:
+
+1. Deploy the **database**.
+2. Deploy the **backend** with `PORTFOLIO_FRONTEND_URL` set to the frontend URL
+   you are about to use. (Vercel's project URL is predictable; use it.)
+3. Deploy the **frontend** with `VITE_API_BASE_URL` set to the backend URL.
+4. If either URL turns out different, update the other side's variable and
+   redeploy that side.
+
+## 5. Verify
+
+```bash
+API=https://your-backend-url
+
+curl -i $API/api/health                        # 200 {"status":"UP"}
+curl -s $API/api/projects | head -c 200        # catalogue
+curl -s $API/api/github   | head -c 200        # live snapshot
+curl -i $API/api/nope                          # 404, our envelope, no stack trace
+
+# CORS: the configured origin is echoed back
+curl -sI -H "Origin: https://your-site.vercel.app" $API/api/health \
+  | grep -i access-control-allow-origin
+
+# and an unlisted origin is refused
+curl -so /dev/null -w '%{http_code}\n' -H "Origin: https://evil.example" $API/api/health
+```
+
+In the startup log, two lines confirm the deployment is the build you think it
+is and is configured for the site you think it is:
+
+```
+CORS enabled for /api/** from [https://your-site.vercel.app]
+Mapped 8 API routes: GET /api/architecture/{projectId}, … GET /api/github
+```
+
+A missing route means the process is running older code. A localhost origin
+means `SPRING_PROFILES_ACTIVE=prod` was not set.
+
+## 6. Known limitations
+
+1. **Cold starts.** Free tiers suspend an idle service; the first request after
+   a sleep can take ~30 s. The frontend shows a loading state and then a
+   timeout error at 8 s, so a cold backend looks like a failure to a visitor.
+   A paid always-on instance is the only real fix.
+2. **The GitHub cache is per-instance.** Two instances mean two caches and two
+   upstream calls per window. Irrelevant at one instance.
+3. **Single instance assumed.** Concurrent startups serialise on the Flyway
+   lock rather than failing, but nothing here has been tested horizontally.
+4. **No CI.** `mvn clean verify` and `npm run test:run` are run by hand.
+5. **No monitoring.** `GET /api/health` is a liveness check and nothing more —
+   it does not report database reachability, deliberately, because that detail
+   does not belong on a public URL.
+6. **Frontend configuration is baked at build time**, so switching backends
+   always costs a redeploy.

@@ -270,12 +270,20 @@ export const certifications: Certification[] = [
 /**
  * GitHub.
  *
- * Repository names and descriptions are stable facts. Everything that changes
- * over time — counts, stars, language shares, last-updated timestamps, the
- * contribution graph — is `null` and stays that way until the live integration
- * supplies it. The previous version hardcoded these, including an
+ * The LOCAL fallback list: which repositories are worth showing, with a
+ * one-line description of each. It is used only in demo mode. In API mode the
+ * backend asks GitHub directly and this list is never downloaded.
+ *
+ * Everything that changes over time — counts, stars, language shares,
+ * last-updated timestamps, the contribution graph — is `null` and stays that
+ * way here. An earlier version hardcoded them, including an
  * `updated: 'today'` that was permanently wrong and a seeded-random
  * contribution graph presented as real activity.
+ *
+ * Phase 12 trimmed this list. It previously named eight repositories, four of
+ * which could not be verified as existing on the live account. A curated list
+ * is only worth having if every entry is real, so the unverifiable ones were
+ * removed rather than left in on the assumption they were fine.
  */
 export const github: GitHubProfile = {
   handle: 'arshraj1020',
@@ -283,11 +291,10 @@ export const github: GitHubProfile = {
   followers: null,
   following: null,
   contributions: null,
-  languages: [
-    { name: 'Python', color: '#4B8BBE', share: null },
-    { name: 'Java', color: '#C88A3A', share: null },
-    { name: 'JavaScript', color: '#E8C34A', share: null },
-  ],
+  // Empty on purpose. Language shares are computed by the backend from the
+  // whole account; inventing them from this subset would be a different number
+  // wearing the same label.
+  languages: [],
   repos: [
     {
       name: 'vakil-connect',
@@ -310,51 +317,11 @@ export const github: GitHubProfile = {
       forks: null,
     },
     {
-      name: 'cloth-bend-segmentation',
-      desc: 'Real-time cloth bend trajectory segmentation using YOLOv8 OBB with automatic bend-point detection.',
-      lang: 'Python',
-      color: '#4B8BBE',
-      url: 'https://github.com/arshraj1020/cloth-bend-segmentation',
-      updatedAt: null,
-      stars: null,
-      forks: null,
-    },
-    {
-      name: 'YOLO-Trajectory-Segmentation',
-      desc: 'Object trajectory tracking and segmentation with YOLOv8, motion-start detection, and bend-angle analysis.',
-      lang: 'Python',
-      color: '#4B8BBE',
-      url: 'https://github.com/arshraj1020/YOLO-Trajectory-Segmentation',
-      updatedAt: null,
-      stars: null,
-      forks: null,
-    },
-    {
       name: 'multiple-disease-prediction',
-      desc: 'Streamlit ML app predicting diabetes, heart disease, and Parkinson’s.',
+      desc: 'Streamlit ML app predicting diabetes, heart disease, and Parkinson\u2019s.',
       lang: 'Python',
       color: '#4B8BBE',
       url: 'https://github.com/arshraj1020/multiple-disease-prediction',
-      updatedAt: null,
-      stars: null,
-      forks: null,
-    },
-    {
-      name: 'legal-platform-frontend',
-      desc: 'Frontend for the legal-services platform.',
-      lang: 'JavaScript',
-      color: '#E8C34A',
-      url: 'https://github.com/arshraj1020/legal-platform-frontend',
-      updatedAt: null,
-      stars: null,
-      forks: null,
-    },
-    {
-      name: 'Data-Structure-Visualizers',
-      desc: 'Interactive visualizers for core data structures.',
-      lang: 'JavaScript',
-      color: '#E8C34A',
-      url: 'https://github.com/arshraj1020/Data-Structure-Visualizers',
       updatedAt: null,
       stars: null,
       forks: null,

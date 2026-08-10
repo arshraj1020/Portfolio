@@ -1,0 +1,91 @@
+# Production overrides. Activate with SPRING_PROFILES_ACTIVE=prod.
+#
+# WHAT THIS FILE IS FOR
+#
+# `application.yml` gives every setting a local-development default, which is
+# right for a developer and wrong for a server. Inherited into production those
+# defaults are silently harmful:
+#
+#   * the datasource would point at localhost:5432 — the app starts, Flyway
+#     fails or migrates nothing, and the failure surfaces as a 500 later;
+#   * CORS would allow only localhost:5173 — the app looks healthy, every
+#     endpoint answers curl, and the deployed frontend is blocked in the
+#     browser with an error that does not name the cause.
+#
+# Both are configuration mistakes that a running process cannot detect. So this
+# profile removes the defaults: the placeholders below have no fallback, and an
+# unset variable stops startup with a message naming the missing property.
+#
+# Fail at boot, loudly, in front of the person doing the deploy.
+
+spring:
+  lifecycle:
+    # Paired with server.shutdown below.
+    timeout-per-shutdown-phase: 20s
+
+  datasource:
+    # No defaults. Missing -> startup fails naming the property.
+    #
+    # NOTE: this must be a JDBC URL. Managed providers hand out
+    # postgres://user:pass@host:5432/db, which Spring cannot use directly.
+    # See docs/deployment.md for the one-line conversion.
+    url: ${PORTFOLIO_DB_URL}
+    username: ${PORTFOLIO_DB_USER}
+    password: ${PORTFOLIO_DB_PASSWORD}
+
+    hikari:
+      # Free and hobby PostgreSQL tiers cap total connections low (Neon and
+      # Supabase pool at 20-ish; Render's free tier is smaller still). One
+      # service with a default pool of 10 can exhaust that on its own, and the
+      # symptom is a connection timeout that looks like a database outage.
+      #
+      # Five is comfortable for a read-only portfolio API. Raise it only with a
+      # number from your provider's dashboard, never as a guess.
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 10000
+
+  jpa:
+    # Belt and braces. Already the base default; stated here because a
+    # production process must never be allowed to alter a schema.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    # Migrations run at startup, before the application serves traffic. That is
+    # deliberate for a single-instance deployment: there is no separate
+    # migration step to forget. It would need revisiting before running more
+    # than one instance, since concurrent starts would race — Flyway takes a
+    # lock, so it is safe, but the second instance simply waits.
+    baseline-on-migrate: false
+    fail-on-missing-locations: true
+
+portfolio:
+  # No default. A deployment that does not name its frontend must not start.
+  frontend-origins: ${PORTFOLIO_FRONTEND_URL}
+
+  github:
+    username: ${GITHUB_USERNAME}
+    # Still optional in production. Every endpoint used is public and the
+    # 15-minute cache keeps the unauthenticated 60/hr limit irrelevant, so the
+    # honest production configuration is probably no credential at all.
+    token: ${GITHUB_TOKEN:}
+
+server:
+  # Let in-flight requests finish when the platform sends SIGTERM during a
+  # deploy, instead of cutting them off mid-response.
+  shutdown: graceful
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+
+logging:
+  level:
+    com.arshraj.portfolio: INFO
+    # Quieten the startup banner noise; keep warnings and errors.
+    org.springframework: WARN
+    org.hibernate: WARN
+    org.flywaydb: INFO

@@ -61,7 +61,12 @@
   background: rgba(4,5,6,0.82); backdrop-filter: blur(8px); padding: var(--edge);
 }
 .proj-detail {
-  position: relative; width: min(920px, 100%); max-height: 86vh; overflow-y: auto;
+  position: relative; width: min(920px, 100%); overflow-y: auto;
+  /* dvh accounts for mobile browser chrome; vh is the fallback. */
+  max-height: 86vh;
+  max-height: 86dvh;
+  /* Reaching either end must not chain the gesture into the locked page. */
+  overscroll-behavior: contain;
   background: var(--ink); border: 1px solid var(--line-strong);
   padding: clamp(1.6rem, 4vw, 3rem);
 }

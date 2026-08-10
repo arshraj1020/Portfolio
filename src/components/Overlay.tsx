@@ -110,6 +110,10 @@ export default function Overlay({ open, onClose, label, children, className }: P
           <motion.div
             ref={panelRef}
             className={`overlay__panel ${className ?? ''}`}
+            /* Scroll container. See the note in Projects.tsx: while Lenis is
+               stopped it preventDefaults every wheel/touchmove in the document,
+               so without this attribute the panel cannot scroll natively. */
+            data-lenis-prevent
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 32, scale: 0.99 }}
             animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}

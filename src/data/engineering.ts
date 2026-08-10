@@ -8,9 +8,8 @@ import type { EngineeringEntry } from '../api/types';
  * narrative effect. If an entry cannot be traced to an actual commit or an
  * actual measurement, it does not belong in this file.
  *
- * There is no UI for this yet — that is Phase 9. This is the data structure
- * only, captured now because the reasoning is fresh and would be lossy to
- * reconstruct later.
+ * `summary` is a one-line distillation of the fields beneath it, added when
+ * the Engineering Log UI was built. It restates; it never adds a claim.
  */
 export const engineeringEntries: EngineeringEntry[] = [
   {
@@ -18,6 +17,8 @@ export const engineeringEntries: EngineeringEntry[] = [
     title: 'The 3D scene rendered nothing, and the CSS was correct',
     category: 'Frontend',
     date: '2026-08-09',
+    summary:
+      'A library\'s inline styles silently outrank the stylesheet, collapsing the canvas to zero height.',
     problem:
       'The particle field — the centrepiece of the site — never appeared. No console error, no failed request, no WebGL warning. The canvas element existed in the DOM with the right id, and the stylesheet rule targeting it was valid.',
     context:
@@ -36,6 +37,8 @@ export const engineeringEntries: EngineeringEntry[] = [
     title: 'A z-index of 60 losing to a z-index of 40',
     category: 'Frontend',
     date: '2026-08-09',
+    summary:
+      'A parent\'s z-index created a stacking context that capped every z-index inside it.',
     problem:
       'The project case-study modal rendered at `z-index: 60` and the scroll progress rail at `z-index: 40`, yet the rail drew on top of the modal overlay.',
     context:
@@ -54,6 +57,8 @@ export const engineeringEntries: EngineeringEntry[] = [
     title: 'One division by zero silently voided 6,500 particles',
     category: 'Frontend',
     date: '2026-08-09',
+    summary:
+      '`i % 0` is NaN rather than an error, and GPUs discard NaN geometry without a word.',
     problem:
       'A latent failure mode in the text-sampling code: if the glyph sampler found no opaque pixels, every particle position became NaN and the entire field vanished, with no error.',
     context:
@@ -72,6 +77,8 @@ export const engineeringEntries: EngineeringEntry[] = [
     title: 'Every resize across the mobile breakpoint leaked GPU memory',
     category: 'Performance',
     date: '2026-08-09',
+    summary:
+      'GPU buffers live outside the JavaScript heap, so garbage collection never freed them.',
     problem:
       'The particle BufferGeometry was rebuilt whenever the viewport crossed 720px, but the previous geometry was never disposed, leaking its GPU buffers each time.',
     context:
@@ -90,6 +97,8 @@ export const engineeringEntries: EngineeringEntry[] = [
     title: 'Naming a package in manualChunks bundled code nothing imported',
     category: 'Performance',
     date: '2026-08-09',
+    summary:
+      'Naming a package in the build config is itself an instruction to bundle it.',
     problem:
       '`@react-three/drei` and `gsap` were both listed in the Vite `manualChunks` config and both appeared in the production build, despite zero imports anywhere in `src/`.',
     context:
@@ -108,6 +117,8 @@ export const engineeringEntries: EngineeringEntry[] = [
     title: 'A project-references misconfiguration broke every build',
     category: 'Architecture',
     date: '2026-08-09',
+    summary:
+      'Two contradictory compiler options that only the production build ever noticed.',
     problem:
       '`npm run build` failed at the type-check step with TS6310: "Referenced project may not disable emit". No source file was at fault, and the dev server worked fine.',
     context:
@@ -126,6 +137,8 @@ export const engineeringEntries: EngineeringEntry[] = [
     title: '364 IntersectionObservers for one decorative grid',
     category: 'Performance',
     date: '2026-08-09',
+    summary:
+      'A per-element convenience API, used in a loop, allocated 364 observers for one grid.',
     problem:
       'The contribution heatmap gave each of its 364 cells an individual framer-motion `whileInView`, creating 364 IntersectionObserver instances for a single decorative element.',
     context:

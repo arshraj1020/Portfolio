@@ -27,7 +27,7 @@ export default function Contact() {
         viewport={{ once: true }}
         transition={{ duration: 1 }}
       >
-        008 — The one point that remains
+        009 — The one point that remains
       </motion.p>
 
       <motion.h2

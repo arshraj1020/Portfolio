@@ -28,7 +28,7 @@ export default function GitHub() {
 
   return (
     <section className="gh chapter" aria-label="GitHub">
-      <Reveal><p className="eyebrow">006 — The coding journey</p></Reveal>
+      <Reveal><p className="eyebrow">007 — The coding journey</p></Reveal>
       <div className="gh__top">
         <Reveal delay={0.05}>
           <div className="gh__id">

@@ -1,7 +1,7 @@
 import { useProgress } from '../hooks/useScrollProgress';
 import './progressrail.css';
 
-const chapters = ['Intro', 'Engineer', 'Research', 'Skills', 'Work', 'Experience', 'GitHub', 'Numbers', 'Contact'];
+const chapters = ['Intro', 'Engineer', 'Research', 'Skills', 'Work', 'Log', 'Experience', 'GitHub', 'Numbers', 'Contact'];
 
 /** A quiet film-strip rail marking progress through the chapters. */
 export default function ProgressRail() {

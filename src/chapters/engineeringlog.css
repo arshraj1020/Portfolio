@@ -1,0 +1,166 @@
+/* Engineering log — a ruled notebook, not a card grid.
+   Rows are separated by hairlines rather than boxed, so the page reads as one
+   continuous document. No card has a background until you interact with it. */
+
+.log__head { font-size: var(--t-h2); margin: var(--s-3) 0 var(--s-3); }
+.log__lead {
+  color: var(--fg-dim);
+  font-size: var(--t-lead);
+  max-width: var(--measure);
+  margin-bottom: var(--s-5);
+}
+
+/* ---------- filters ---------- */
+.log__filters {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--line);
+}
+.log__filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--fg-dim);
+  padding: 0.45rem 0.8rem;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: border-color 0.25s ease, color 0.25s ease;
+}
+.log__filter:hover { border-color: var(--line-strong); color: var(--fg); }
+.log__filter[aria-pressed='true'] {
+  border-color: var(--signal);
+  color: var(--signal);
+  background: rgba(111, 180, 216, 0.08);
+}
+.log__count { font-size: 0.62rem; opacity: 0.7; }
+
+/* ---------- entries ---------- */
+.log__list { list-style: none; }
+.log__entry { border-bottom: 1px solid var(--line); }
+
+.log__trigger {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  grid-template-areas:
+    'index meta  .      toggle'
+    'title title title  toggle'
+    'summary summary summary toggle';
+  gap: 0.35rem var(--s-2);
+  align-items: start;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  color: var(--fg);
+  font-family: var(--body);
+  padding: var(--s-4) 0;
+  cursor: pointer;
+  transition: opacity 0.25s ease;
+}
+.log__trigger:hover { opacity: 0.82; }
+
+.log__index { grid-area: index; color: var(--signal); }
+.log__meta {
+  grid-area: meta;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 0.6rem;
+  align-self: center;
+}
+.log__title {
+  grid-area: title;
+  font-family: var(--display);
+  font-size: clamp(1.15rem, 2.4vw, 1.6rem);
+  line-height: 1.14;
+  max-width: 34ch;
+  margin-top: 0.15rem;
+}
+.log__summary {
+  grid-area: summary;
+  color: var(--fg-dim);
+  font-size: var(--t-body);
+  max-width: var(--measure);
+  margin-top: 0.2rem;
+}
+
+.log__toggle {
+  grid-area: toggle;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--fg-faint);
+  align-self: center;
+  flex-shrink: 0;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), color 0.25s ease,
+    border-color 0.25s ease;
+}
+.log__trigger:hover .log__toggle { color: var(--signal); border-color: var(--signal-dim); }
+.log__toggle.is-open { transform: rotate(45deg); color: var(--signal); border-color: var(--signal); }
+
+/* ---------- expanded body ---------- */
+.log__body { overflow: hidden; }
+.log__bodyinner {
+  display: grid;
+  gap: var(--s-3);
+  padding: 0 0 var(--s-5);
+  max-width: var(--measure);
+  /* A left rule ties the detail back to the row it belongs to. */
+  border-left: 1px solid var(--line);
+  padding-left: var(--s-3);
+  margin-left: 0.15rem;
+}
+.log__label {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--signal-dim);
+  margin-bottom: 0.35rem;
+}
+.log__text { color: var(--fg-dim); font-size: var(--t-body); }
+
+/* Result is the payoff — the one field that gets full-strength text. */
+.log__field.is-accent .log__label { color: var(--signal); }
+.log__field.is-accent .log__text { color: var(--fg); }
+
+/* Trade-off is secondary by design: real, but not the headline. */
+.log__field.is-secondary { border-top: 1px solid var(--line); padding-top: var(--s-3); }
+.log__field.is-secondary .log__label { color: var(--fg-faint); }
+.log__field.is-secondary .log__text { color: var(--fg-faint); font-size: 0.88rem; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 720px) {
+  .log__trigger { padding: var(--s-3) 0; gap: 0.3rem var(--s-2); }
+  .log__title { max-width: 100%; }
+  .log__bodyinner { padding-left: var(--s-2); }
+}
+
+@media (max-width: 560px) {
+  /* The category chip moves under the index so a long title never has to
+     share a row with it. */
+  .log__trigger {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      'index   meta    toggle'
+      'title   title   title'
+      'summary summary summary';
+  }
+  .log__toggle { align-self: start; }
+  .log__filters { gap: 0.35rem; }
+  .log__filter { padding: 0.4rem 0.6rem; font-size: 0.66rem; }
+}
+
+@media (max-width: 390px) {
+  .log__filter { letter-spacing: 0.08em; }
+}

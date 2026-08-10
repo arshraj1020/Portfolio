@@ -19,6 +19,13 @@ import Contact from './chapters/Contact';
 // The 3D scene is heavy — load it lazily so first paint stays instant.
 const Scene = lazy(() => import('./three/Scene'));
 
+// The engineering log carries ~12 KB of prose. Measured eagerly it cost 5.9 KB
+// gzip on the critical path — more than the entire architecture viewer — for a
+// chapter two thirds of the way down the page. The fallback is a real <section>
+// with the same class, so the page height and the landmark order are correct
+// before the chunk arrives and nothing shifts when it does.
+const EngineeringLog = lazy(() => import('./chapters/EngineeringLog'));
+
 export default function App() {
   useLenis();
   useScrollDriver();
@@ -40,6 +47,9 @@ export default function App() {
         <Research />
         <Skills />
         <Projects />
+        <Suspense fallback={<section className="log chapter" aria-label="Engineering log" />}>
+          <EngineeringLog />
+        </Suspense>
         <Experience />
         <GitHub />
         <Achievements />

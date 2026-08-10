@@ -161,6 +161,11 @@ export interface EngineeringEntry {
   title: string;
   category: EngineeringCategory;
   date: string;
+  /**
+   * One line, readable in a couple of seconds — what the collapsed row shows.
+   * A distillation of the fields below, never a new claim.
+   */
+  summary: string;
   problem: string;
   context: string;
   investigation: string;

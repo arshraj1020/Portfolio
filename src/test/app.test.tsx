@@ -21,7 +21,7 @@ describe('App', () => {
     expect(h1).toHaveTextContent(getProfile().name);
   });
 
-  it('renders all nine chapters in order', () => {
+  it('renders all ten chapters in order', () => {
     const { container } = render(<App />);
     const labels = [...container.querySelectorAll('#content > section')].map((s) =>
       s.getAttribute('aria-label')
@@ -32,6 +32,7 @@ describe('App', () => {
       'Research',
       'Skills',
       'Projects',
+      'Engineering log',
       'Experience',
       'GitHub',
       'Achievements',
@@ -56,6 +57,17 @@ describe('App', () => {
     expect(mailto).toBeDefined();
   });
 
+  it('reserves the engineering log landmark before its chunk arrives, then fills it', async () => {
+    render(<App />);
+
+    // The Suspense fallback is a real section, so order and page height are
+    // correct on first paint rather than shifting when the chunk lands.
+    const region = screen.getByRole('region', { name: 'Engineering log' });
+    expect(region).toBeInTheDocument();
+
+    expect(await screen.findByRole('heading', { name: /engineering log/i })).toBeInTheDocument();
+  });
+
   it('renders the scroll progress rail', () => {
     const { container } = render(<App />);
     expect(container.querySelector('.rail')).toBeInTheDocument();
@@ -69,7 +81,7 @@ describe('App under prefers-reduced-motion', () => {
     const { container } = render(<App />);
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(getProfile().name);
-    expect(container.querySelectorAll('#content > section')).toHaveLength(9);
+    expect(container.querySelectorAll('#content > section')).toHaveLength(10);
     expect(screen.getByRole('region', { name: 'Projects' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Contact' })).toBeInTheDocument();
   });

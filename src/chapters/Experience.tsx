@@ -9,7 +9,7 @@ export default function Experience() {
 
   return (
     <section className="exp chapter" aria-label="Experience">
-      <Reveal><p className="eyebrow">005 — Rooms I’ve worked in</p></Reveal>
+      <Reveal><p className="eyebrow">006 — Rooms I’ve worked in</p></Reveal>
       <Reveal delay={0.05}>
         <h2 className="exp__head">Experience</h2>
       </Reveal>

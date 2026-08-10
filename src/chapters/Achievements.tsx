@@ -11,7 +11,7 @@ export default function Achievements() {
 
   return (
     <section className="ach chapter" aria-label="Achievements">
-      <Reveal><p className="eyebrow">007 — What adds up</p></Reveal>
+      <Reveal><p className="eyebrow">008 — What adds up</p></Reveal>
 
       <div className="ach__nums">
         {achievements.map((a, i) => (

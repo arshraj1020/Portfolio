@@ -2,16 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { FiX } from 'react-icons/fi';
 import { useReducedMotion } from 'framer-motion';
 import {
+  fetchArchitecture,
   findConnectingEdge,
   findEdge,
-  getArchitecture,
-  getArchitectureProjects,
+  getArchitectureProjectIds,
   resolveNodes,
   resolveViewNodes,
+  useResource,
   type ArchitectureNode,
-  type ArchitectureProject,
   type ArchitectureStatus,
 } from '../api';
+import { ErrorState, Loading } from '../components/DataState';
 import './architecture.css';
 
 interface Props {
@@ -39,13 +40,21 @@ const statusLabel: Record<ArchitectureStatus, string> = {
  * layered flow collapses to mobile by construction.
  */
 export default function ArchitectureViewer({ projectId, onClose }: Props) {
-  const projects = getArchitectureProjects();
+  // There is no "list architectures" endpoint, so the set of documented
+  // projects comes from the manifest in both modes; only the document itself
+  // is fetched.
+  const availableIds = getArchitectureProjectIds();
   const [activeProjectId, setActiveProjectId] = useState(
-    () => projectId ?? projects[0]?.projectId
+    () => projectId ?? availableIds[0]
   );
 
-  const project = getArchitecture(activeProjectId ?? '') ?? projects[0];
-  const [viewId, setViewId] = useState(() => project?.views[0]?.id);
+  const { state, reload } = useResource(
+    (signal) => fetchArchitecture(activeProjectId, signal),
+    [activeProjectId]
+  );
+  const project = state.status === 'success' ? state.data : null;
+
+  const [viewId, setViewId] = useState<string | undefined>(undefined);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const panelRef = useRef<HTMLDivElement>(null);
@@ -83,7 +92,26 @@ export default function ArchitectureViewer({ projectId, onClose }: Props) {
     setSelectedId((current) => (current === node.id ? null : node.id));
   };
 
-  if (!project || !view) return null;
+  if (!project || !view) {
+    return (
+      <div className="arc">
+        <header className="arc__bar">
+          <div>
+            <p className="eyebrow">Architecture</p>
+            <h2 className="arc__title">{activeProjectId}</h2>
+          </div>
+          <button type="button" className="arc__close" onClick={onClose} aria-label="Close architecture viewer">
+            <FiX />
+          </button>
+        </header>
+        {state.status === 'error' ? (
+          <ErrorState label="the architecture" error={state.error} onRetry={reload} />
+        ) : (
+          <Loading label="architecture" />
+        )}
+      </div>
+    );
+  }
 
   const renderNode = (node: ArchitectureNode) => (
     <button
@@ -145,21 +173,21 @@ export default function ArchitectureViewer({ projectId, onClose }: Props) {
 
       <p className="arc__summary">{project.summary}</p>
 
-      {projects.length > 1 && (
+      {availableIds.length > 1 && (
         <div className="arc__selector" role="group" aria-label="Choose a project">
-          {projects.map((p: ArchitectureProject) => (
+          {availableIds.map((id) => (
             <button
-              key={p.projectId}
+              key={id}
               type="button"
               className="arc__chip"
-              aria-pressed={p.projectId === project.projectId}
+              aria-pressed={id === activeProjectId}
               onClick={() => {
-                setActiveProjectId(p.projectId);
-                setViewId(p.views[0]?.id);
+                setActiveProjectId(id);
+                setViewId(undefined);
                 setSelectedId(null);
               }}
             >
-              {p.title}
+              {id}
             </button>
           ))}
         </div>

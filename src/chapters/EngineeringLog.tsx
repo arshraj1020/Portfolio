@@ -3,11 +3,12 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { FiPlus } from 'react-icons/fi';
 import Reveal from '../components/Reveal';
 import {
-  getEngineeringCategories,
-  getEngineeringEntries,
+  fetchEngineeringEntries,
+  useResource,
   type EngineeringCategory,
   type EngineeringEntry,
 } from '../api';
+import { EmptyState, ErrorState, Loading } from '../components/DataState';
 import './engineeringlog.css';
 
 type Filter = EngineeringCategory | 'All';
@@ -26,8 +27,22 @@ type Filter = EngineeringCategory | 'All';
  * three of them.
  */
 export default function EngineeringLog() {
-  const entries = getEngineeringEntries();
-  const categories = getEngineeringCategories();
+  const { state, reload } = useResource(fetchEngineeringEntries, []);
+  const entries = useMemo(
+    () => (state.status === 'success' ? state.data : []),
+    [state]
+  );
+
+  // Categories are derived from the entries actually returned rather than
+  // fetched separately: it avoids a second round trip and guarantees a filter
+  // can never reference a category with nothing behind it.
+  const categories = useMemo(() => {
+    const order: EngineeringCategory[] = [
+      'Architecture', 'Backend', 'Frontend', 'AI', 'Performance', 'Security',
+    ];
+    return order.filter((c) => entries.some((e) => e.category === c));
+  }, [entries]);
+
   const reduce = useReducedMotion();
 
   const [filter, setFilter] = useState<Filter>('All');
@@ -58,6 +73,14 @@ export default function EngineeringLog() {
         </p>
       </Reveal>
 
+      {state.status === 'loading' && <Loading label="the log" />}
+      {state.status === 'error' && (
+        <ErrorState label="the engineering log" error={state.error} onRetry={reload} />
+      )}
+      {state.status === 'success' && entries.length === 0 && <EmptyState label="entries" />}
+
+      {state.status === 'success' && entries.length > 0 && (
+      <>
       <div className="log__filters" role="group" aria-label="Filter by category">
         {filters.map((c) => (
           <button
@@ -88,6 +111,8 @@ export default function EngineeringLog() {
           />
         ))}
       </ol>
+      </>
+      )}
     </section>
   );
 }

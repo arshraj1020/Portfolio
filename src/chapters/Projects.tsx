@@ -4,7 +4,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { FiArrowUpRight, FiGithub, FiLayers, FiPlay, FiX } from 'react-icons/fi';
 import Reveal from '../components/Reveal';
 import Overlay from '../components/Overlay';
-import { getProjects, type PlaygroundId } from '../api';
+import { EmptyState, ErrorState, Loading } from '../components/DataState';
+import { fetchProjects, useResource, type PlaygroundId } from '../api';
 // Manifest only — importing the architecture accessors here would drag the
 // whole dataset onto the critical path.
 import { hasArchitecture } from '../api/architecture-manifest';
@@ -20,7 +21,11 @@ const ArchitectureViewer = lazy(() => import('../architecture/ArchitectureViewer
 
 /** Each project is an object in the world; selecting one unfolds its case study. */
 export default function Projects() {
-  const projects = getProjects();
+  // Demo mode resolves immediately; API mode fetches GET /api/projects. The
+  // component cannot tell which, and must not try.
+  const { state, reload } = useResource(fetchProjects, []);
+  const projects = state.status === 'success' ? state.data : [];
+
   const [open, setOpen] = useState<number | null>(null);
   const [playground, setPlayground] = useState<PlaygroundId | null>(null);
   // Held until the case study has finished animating out. Two elements with
@@ -73,6 +78,12 @@ export default function Projects() {
       <Reveal delay={0.05}>
         <h2 className="projects__head">Selected work</h2>
       </Reveal>
+
+      {state.status === 'loading' && <Loading label="projects" />}
+      {state.status === 'error' && (
+        <ErrorState label="the projects" error={state.error} onRetry={reload} />
+      )}
+      {state.status === 'success' && projects.length === 0 && <EmptyState label="projects" />}
 
       <div className="projects__list">
         {projects.map((p, i) => (

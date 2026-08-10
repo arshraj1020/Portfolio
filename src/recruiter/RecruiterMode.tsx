@@ -1,14 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { FiArrowLeft, FiArrowUpRight, FiExternalLink, FiLayers, FiPlay } from 'react-icons/fi';
 import Overlay from '../components/Overlay';
-import {
-  getCoreCompetencies,
-  getEngineeringHighlights,
-  getFeaturedProjects,
-  getRecruiterLinks,
-  getRecruiterProfile,
-  hasArchitecture,
-} from '../api';
+import { fetchRecruiterSummary, hasArchitecture, useResource } from '../api';
+import { ErrorState, Loading } from '../components/DataState';
 import './recruiter.css';
 
 const VakilConnectPlayground = lazy(() => import('../playground/VakilConnectPlayground'));
@@ -35,11 +29,9 @@ interface Props {
  * components the Projects chapter mounts, not reimplementations.
  */
 export default function RecruiterMode({ onExit, onExitTo }: Props) {
-  const profile = getRecruiterProfile();
-  const competencies = getCoreCompetencies();
-  const projects = getFeaturedProjects();
-  const highlights = getEngineeringHighlights();
-  const links = getRecruiterLinks();
+  // One request in API mode (GET /api/recruiter); assembled locally in demo
+  // mode. Either way the component sees the same shape.
+  const { state, reload } = useResource(fetchRecruiterSummary, []);
 
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [playground, setPlayground] = useState<string | null>(null);
@@ -47,9 +39,44 @@ export default function RecruiterMode({ onExit, onExitTo }: Props) {
 
   // Focus the heading so keyboard and screen-reader users start at the top of
   // the new view rather than wherever the trigger happened to be.
+  //
+  // Keyed to state.status, not to mount: the heading is remounted when the
+  // request settles, so a mount-only effect would focus the placeholder
+  // heading that is then replaced — leaving focus on <body>.
   useEffect(() => {
     headingRef.current?.focus();
-  }, []);
+  }, [state.status]);
+
+  if (state.status !== 'success') {
+    return (
+      <main className="rec" id="recruiter-mode" aria-labelledby="rec-name">
+        <div className="rec__inner">
+          <button type="button" className="rec__back" onClick={onExit}>
+            <FiArrowLeft aria-hidden /> Back to portfolio
+          </button>
+          <h1 className="rec__name" id="rec-name" tabIndex={-1} ref={headingRef}>
+            Recruiter view
+          </h1>
+          {state.status === 'loading' ? (
+            <Loading label="profile" />
+          ) : (
+            <ErrorState label="the profile" error={state.error} onRetry={reload} />
+          )}
+        </div>
+      </main>
+    );
+  }
+
+  const {
+    name,
+    headline,
+    location,
+    email,
+    links,
+    competencies,
+    featuredProjects: projects,
+    engineeringHighlights: highlights,
+  } = state.data;
 
   const demoProject = projects.find((p) => p.playground);
   const archProject = projects.find((p) => hasArchitecture(p.architecture));
@@ -65,12 +92,12 @@ export default function RecruiterMode({ onExit, onExitTo }: Props) {
         <header className="rec__id">
           <p className="eyebrow">Recruiter view</p>
           <h1 className="rec__name" id="rec-name" tabIndex={-1} ref={headingRef}>
-            {profile.name}
+            {name}
           </h1>
-          <p className="rec__role">{profile.headline}</p>
+          <p className="rec__role">{headline}</p>
           <p className="rec__pitch">
             I build backend systems, AI applications, and computer-vision pipelines.
-            Final-year B.Tech CSE (AI &amp; ML), based in {profile.location}.
+            Final-year B.Tech CSE (AI &amp; ML), based in {location}.
           </p>
 
           <nav className="rec__links" aria-label="Profile and contact links">
@@ -97,7 +124,7 @@ export default function RecruiterMode({ onExit, onExitTo }: Props) {
             {competencies.map((c) => (
               <li className="rec__comp" key={c.group}>
                 <h3 className="rec__compname">{c.group}</h3>
-                <p className="rec__compskills">{c.skills.map((s) => s.name).join(' · ')}</p>
+                <p className="rec__compskills">{c.skills.join(' · ')}</p>
                 {/* Evidence, not a rating: which real projects use this. */}
                 <p className="rec__evidence coord">Used in — {c.evidence.join(', ')}</p>
               </li>
@@ -203,8 +230,8 @@ export default function RecruiterMode({ onExit, onExitTo }: Props) {
           <h2 className="rec__h" id="rec-contact">
             Contact
           </h2>
-          <a className="rec__email" href={`mailto:${profile.email}`}>
-            {profile.email}
+          <a className="rec__email" href={`mailto:${email}`}>
+            {email}
           </a>
           <p className="coord rec__note">
             Open to backend and AI/ML roles. Fastest response by email.

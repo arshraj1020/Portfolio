@@ -1,0 +1,22 @@
+.dstate {
+  padding: var(--s-4) 0;
+  display: grid;
+  gap: var(--s-2);
+  justify-items: start;
+}
+.dstate--error { color: var(--amber); }
+.dstate__msg { color: var(--fg); font-size: var(--t-body); max-width: var(--measure); }
+.dstate__code { letter-spacing: 0.18em; text-transform: uppercase; }
+.dstate__retry {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  color: var(--fg);
+  padding: 0.5rem 0.9rem;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: border-color 0.25s ease, color 0.25s ease;
+}
+.dstate__retry:hover { border-color: var(--signal); color: var(--signal); }

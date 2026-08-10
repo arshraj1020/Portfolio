@@ -12,7 +12,12 @@ import { setReducedMotion } from './setup';
 
 const noop = () => {};
 
-const renderViewer = () => render(<ArchitectureViewer onClose={noop} />);
+/** The viewer now fetches its document, so wait for it before querying. */
+const renderViewer = async () => {
+  const utils = render(<ArchitectureViewer onClose={noop} />);
+  await screen.findByRole('tablist');
+  return utils;
+};
 const tab = (name: RegExp) => screen.getByRole('tab', { name });
 
 describe('architecture data', () => {
@@ -91,21 +96,21 @@ describe('architecture data', () => {
 });
 
 describe('architecture viewer', () => {
-  it('renders with the project title and status', () => {
-    renderViewer();
+  it('renders with the project title and status', async () => {
+    await renderViewer();
     expect(screen.getByRole('heading', { name: 'VakilConnect' })).toBeInTheDocument();
     expect(screen.getByText(/release candidate/i)).toBeInTheDocument();
   });
 
-  it('offers every view as a tab, with the first selected', () => {
-    renderViewer();
+  it('offers every view as a tab, with the first selected', async () => {
+    await renderViewer();
     const tabs = screen.getAllByRole('tab');
     expect(tabs.map((t) => t.textContent)).toEqual(['System', 'Authentication', 'Booking']);
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('renders the system view including its side channels', () => {
-    renderViewer();
+  it('renders the system view including its side channels', async () => {
+    await renderViewer();
     const panel = screen.getByRole('tabpanel');
     expect(within(panel).getByText('Next.js 15 Frontend')).toBeInTheDocument();
     expect(within(panel).getByText('Spring Boot 3.5 API')).toBeInTheDocument();
@@ -113,8 +118,8 @@ describe('architecture viewer', () => {
     expect(within(panel).getByText('FastAPI AI layer')).toBeInTheDocument();
   });
 
-  it('switches to the authentication view', () => {
-    renderViewer();
+  it('switches to the authentication view', async () => {
+    await renderViewer();
     fireEvent.click(tab(/authentication/i));
 
     const panel = screen.getByRole('tabpanel');
@@ -124,8 +129,8 @@ describe('architecture viewer', () => {
     expect(tab(/authentication/i)).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('switches to the booking view', () => {
-    renderViewer();
+  it('switches to the booking view', async () => {
+    await renderViewer();
     fireEvent.click(tab(/booking/i));
 
     const panel = screen.getByRole('tabpanel');
@@ -135,8 +140,8 @@ describe('architecture viewer', () => {
     expect(within(panel).getByText('Partial unique index')).toBeInTheDocument();
   });
 
-  it('shows implemented and planned status on the nodes themselves', () => {
-    renderViewer();
+  it('shows implemented and planned status on the nodes themselves', async () => {
+    await renderViewer();
     const panel = screen.getByRole('tabpanel');
 
     const postgres = within(panel).getByText('PostgreSQL 16').closest('button')!;
@@ -147,8 +152,8 @@ describe('architecture viewer', () => {
     expect(ai.className).toContain('is-planned');
   });
 
-  it('opens the detail panel when a node is selected', () => {
-    renderViewer();
+  it('opens the detail panel when a node is selected', async () => {
+    await renderViewer();
     const node = screen.getByText('Spring Boot 3.5 API').closest('button')!;
     fireEvent.click(node);
 
@@ -159,8 +164,8 @@ describe('architecture viewer', () => {
     expect(node).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('explains a planned node without implying it exists', () => {
-    renderViewer();
+  it('explains a planned node without implying it exists', async () => {
+    await renderViewer();
     fireEvent.click(screen.getByText('FastAPI AI layer').closest('button')!);
 
     const panel = screen.getByRole('complementary', { name: /component detail/i });
@@ -168,8 +173,8 @@ describe('architecture viewer', () => {
     expect(within(panel).getByText(/not built/i)).toBeInTheDocument();
   });
 
-  it('closes the detail panel on Escape and returns focus to the node', () => {
-    renderViewer();
+  it('closes the detail panel on Escape and returns focus to the node', async () => {
+    await renderViewer();
     const node = screen.getByText('PostgreSQL 16').closest('button')!;
     fireEvent.click(node);
     expect(screen.getByRole('heading', { name: 'PostgreSQL 16' })).toBeInTheDocument();
@@ -181,23 +186,23 @@ describe('architecture viewer', () => {
     expect(document.activeElement).toBe(node);
   });
 
-  it('closes the detail panel from its own control', () => {
-    renderViewer();
+  it('closes the detail panel from its own control', async () => {
+    await renderViewer();
     fireEvent.click(screen.getByText('PostgreSQL 16').closest('button')!);
     fireEvent.click(screen.getByRole('button', { name: /close component detail/i }));
     expect(screen.getByText(/select a component/i)).toBeInTheDocument();
   });
 
-  it('toggles a node off when clicked twice', () => {
-    renderViewer();
+  it('toggles a node off when clicked twice', async () => {
+    await renderViewer();
     const node = screen.getByText('PostgreSQL 16').closest('button')!;
     fireEvent.click(node);
     fireEvent.click(node);
     expect(node).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('exposes every node as a real keyboard-reachable button', () => {
-    renderViewer();
+  it('exposes every node as a real keyboard-reachable button', async () => {
+    await renderViewer();
     const panel = screen.getByRole('tabpanel');
     const nodes = within(panel).getAllByRole('button');
     expect(nodes.length).toBeGreaterThan(0);
@@ -208,15 +213,15 @@ describe('architecture viewer', () => {
     }
   });
 
-  it('clears the selection when the view changes', () => {
-    renderViewer();
+  it('clears the selection when the view changes', async () => {
+    await renderViewer();
     fireEvent.click(screen.getByText('PostgreSQL 16').closest('button')!);
     fireEvent.click(tab(/booking/i));
     expect(screen.getByText(/select a component/i)).toBeInTheDocument();
   });
 
-  it('cites its source in the footer', () => {
-    renderViewer();
+  it('cites its source in the footer', async () => {
+    await renderViewer();
     expect(screen.getByText(/Repository README/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /repository/i })).toHaveAttribute(
       'href',
@@ -224,9 +229,9 @@ describe('architecture viewer', () => {
     );
   });
 
-  it('renders identically under reduced motion', () => {
+  it('renders identically under reduced motion', async () => {
     setReducedMotion(true);
-    renderViewer();
+    await renderViewer();
 
     expect(screen.getByRole('heading', { name: 'VakilConnect' })).toBeInTheDocument();
     expect(screen.getAllByRole('tab')).toHaveLength(3);
@@ -239,8 +244,8 @@ describe('architecture viewer', () => {
     ).toBeInTheDocument();
   });
 
-  it('hides the project selector while only one project has architecture', () => {
-    renderViewer();
+  it('hides the project selector while only one project has architecture', async () => {
+    await renderViewer();
     const selector = screen.queryByRole('group', { name: /choose a project/i });
     expect(getArchitectureProjects()).toHaveLength(1);
     expect(selector).not.toBeInTheDocument();

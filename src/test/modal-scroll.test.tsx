@@ -22,8 +22,8 @@ import Projects from '../chapters/Projects';
  * Real wheel / trackpad / touch behaviour still requires manual browser QA.
  */
 
-const openCaseStudy = (title: string) =>
-  fireEvent.click(screen.getByRole('button', { name: `Open case study: ${title}` }));
+const openCaseStudy = async (title: string) =>
+  fireEvent.click(await screen.findByRole('button', { name: `Open case study: ${title}` }));
 
 /** Reproduces Lenis's own check: does any ancestor opt out of Lenis? */
 function lenisWouldSkip(start: Element | null): boolean {
@@ -36,18 +36,18 @@ function lenisWouldSkip(start: Element | null): boolean {
 }
 
 describe('project modal internal scrolling', () => {
-  it('marks the scroll container so Lenis lets native scrolling through', () => {
+  it('marks the scroll container so Lenis lets native scrolling through', async () => {
     render(<Projects />);
-    openCaseStudy('VakilConnect');
+    await openCaseStudy('VakilConnect');
 
     const dialog = screen.getByRole('dialog');
     const scroller = dialog.querySelector('.proj-detail')!;
     expect(scroller).toHaveAttribute('data-lenis-prevent');
   });
 
-  it('opts out from the perspective of content deep inside the modal', () => {
+  it('opts out from the perspective of content deep inside the modal', async () => {
     render(<Projects />);
-    openCaseStudy('VakilConnect');
+    await openCaseStudy('VakilConnect');
 
     // A wheel event over body text composes a path through the scroll
     // container. That path is what Lenis inspects.
@@ -55,32 +55,33 @@ describe('project modal internal scrolling', () => {
     expect(lenisWouldSkip(deepContent)).toBe(true);
   });
 
-  it('does not opt the whole page out — only the modal', () => {
+  it('does not opt the whole page out — only the modal', async () => {
     const { container } = render(<Projects />);
+    await screen.findAllByRole('button', { name: /^Open case study:/ });
     const cardOutsideModal = container.querySelector('.objcard')!;
     expect(lenisWouldSkip(cardOutsideModal)).toBe(false);
   });
 
-  it('keeps the close button inside the same opted-out container', () => {
+  it('keeps the close button inside the same opted-out container', async () => {
     render(<Projects />);
-    openCaseStudy('VakilConnect');
+    await openCaseStudy('VakilConnect');
 
     const close = screen.getByRole('button', { name: 'Close case study' });
     expect(lenisWouldSkip(close)).toBe(true);
     expect(close.closest('.proj-detail')).not.toBeNull();
   });
 
-  it('still locks the background page while open', () => {
+  it('still locks the background page while open', async () => {
     render(<Projects />);
     expect(document.body.style.overflow).toBe('');
 
-    openCaseStudy('VakilConnect');
+    await openCaseStudy('VakilConnect');
     expect(document.body.style.overflow).toBe('hidden');
   });
 
   it('restores background scrolling after close', async () => {
     render(<Projects />);
-    openCaseStudy('VakilConnect');
+    await openCaseStudy('VakilConnect');
     fireEvent.keyDown(document, { key: 'Escape' });
 
     expect(document.body.style.overflow).toBe('');
@@ -90,12 +91,12 @@ describe('project modal internal scrolling', () => {
   it('survives a close/reopen cycle without leaking the lock or the attribute', async () => {
     render(<Projects />);
 
-    openCaseStudy('VakilConnect');
+    await openCaseStudy('VakilConnect');
     fireEvent.click(screen.getByRole('button', { name: 'Close case study' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(document.body.style.overflow).toBe('');
 
-    openCaseStudy('VakilConnect');
+    await openCaseStudy('VakilConnect');
     expect(document.body.style.overflow).toBe('hidden');
     expect(screen.getByRole('dialog').querySelector('.proj-detail')).toHaveAttribute(
       'data-lenis-prevent'
@@ -104,7 +105,7 @@ describe('project modal internal scrolling', () => {
 
   it('holds the same contract for the shared Overlay used by the demo', async () => {
     render(<Projects />);
-    openCaseStudy('VakilConnect');
+    await openCaseStudy('VakilConnect');
     fireEvent.click(screen.getByRole('button', { name: /open interactive demo/i }));
 
     await screen.findByText('Interactive Demo');
@@ -118,7 +119,7 @@ describe('project modal internal scrolling', () => {
 
   it('holds the same contract for the architecture viewer', async () => {
     render(<Projects />);
-    openCaseStudy('VakilConnect');
+    await openCaseStudy('VakilConnect');
     fireEvent.click(screen.getByRole('button', { name: /explore architecture/i }));
 
     await screen.findByRole('heading', { name: 'VakilConnect', level: 2 });

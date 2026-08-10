@@ -40,11 +40,12 @@ describe('App', () => {
     ]);
   });
 
-  it('renders the Projects chapter with every project', () => {
+  it('renders the Projects chapter with every project', async () => {
     render(<App />);
     expect(screen.getByRole('region', { name: 'Projects' })).toBeInTheDocument();
+    // Projects now resolve through the async seam even in demo mode.
     for (const project of getProjects()) {
-      expect(screen.getByText(project.title)).toBeInTheDocument();
+      expect(await screen.findByText(project.title)).toBeInTheDocument();
     }
   });
 

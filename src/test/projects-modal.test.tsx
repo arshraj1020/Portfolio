@@ -11,23 +11,24 @@ import { getProjects } from '../api';
  * that lock on close. See docs/portfolio-architecture.md §7.
  */
 
-const openFirstCard = () => {
-  const cards = screen.getAllByRole('button', { name: /^Open case study:/ });
+/** Data now arrives on a microtask even in demo mode, so wait for the cards. */
+const openFirstCard = async () => {
+  const cards = await screen.findAllByRole('button', { name: /^Open case study:/ });
   fireEvent.click(cards[0]);
 };
 
 describe('Projects case-study modal', () => {
-  it('renders one card per project and no dialog initially', () => {
+  it('renders one card per project and no dialog initially', async () => {
     render(<Projects />);
-    expect(screen.getAllByRole('button', { name: /^Open case study:/ })).toHaveLength(
+    expect(await screen.findAllByRole('button', { name: /^Open case study:/ })).toHaveLength(
       getProjects().length
     );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('opens the matching case study when a card is clicked', () => {
+  it('opens the matching case study when a card is clicked', async () => {
     render(<Projects />);
-    openFirstCard();
+    await openFirstCard();
 
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveAttribute('aria-modal', 'true');
@@ -35,26 +36,26 @@ describe('Projects case-study modal', () => {
     expect(screen.getByText(getProjects()[0].problem)).toBeInTheDocument();
   });
 
-  it('portals the modal outside #content so it is not trapped in that stacking context', () => {
+  it('portals the modal outside #content so it is not trapped in that stacking context', async () => {
     const { container } = render(<Projects />);
-    openFirstCard();
+    await openFirstCard();
 
     const dialog = screen.getByRole('dialog');
     expect(document.body).toContainElement(dialog);
     expect(container).not.toContainElement(dialog);
   });
 
-  it('locks background scroll while open', () => {
+  it('locks background scroll while open', async () => {
     render(<Projects />);
     expect(document.body.style.overflow).toBe('');
 
-    openFirstCard();
+    await openFirstCard();
     expect(document.body.style.overflow).toBe('hidden');
   });
 
   it('closes on Escape and releases the scroll lock', async () => {
     render(<Projects />);
-    openFirstCard();
+    await openFirstCard();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -69,7 +70,7 @@ describe('Projects case-study modal', () => {
 
   it('closes when the close button is pressed', async () => {
     render(<Projects />);
-    openFirstCard();
+    await openFirstCard();
 
     fireEvent.click(screen.getByRole('button', { name: 'Close case study' }));
 
@@ -79,9 +80,9 @@ describe('Projects case-study modal', () => {
     });
   });
 
-  it('ignores keys other than Escape', () => {
+  it('ignores keys other than Escape', async () => {
     render(<Projects />);
-    openFirstCard();
+    await openFirstCard();
 
     fireEvent.keyDown(document, { key: 'a' });
 

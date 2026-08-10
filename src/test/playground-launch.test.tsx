@@ -9,11 +9,11 @@ import { getProjects } from '../api';
  * contract (Escape, scroll lock, focus containment).
  */
 
-const openCaseStudy = (title: string) =>
-  fireEvent.click(screen.getByRole('button', { name: `Open case study: ${title}` }));
+const openCaseStudy = async (title: string) =>
+  fireEvent.click(await screen.findByRole('button', { name: `Open case study: ${title}` }));
 
 const launchDemo = async () => {
-  openCaseStudy('VakilConnect');
+  await openCaseStudy('VakilConnect');
   fireEvent.click(screen.getByRole('button', { name: /open interactive demo/i }));
   // The overlay mounts before the lazy chunk resolves, so wait for real content
   // rather than for the dialog shell.
@@ -22,16 +22,16 @@ const launchDemo = async () => {
 };
 
 describe('launching the playground from a project', () => {
-  it('offers the demo only on projects that declare one', () => {
+  it('offers the demo only on projects that declare one', async () => {
     render(<Projects />);
 
-    openCaseStudy('VakilConnect');
+    await openCaseStudy('VakilConnect');
     expect(screen.getByRole('button', { name: /open interactive demo/i })).toBeInTheDocument();
 
     fireEvent.keyDown(document, { key: 'Escape' });
 
     const withoutDemo = getProjects().find((p) => !p.playground)!;
-    openCaseStudy(withoutDemo.title);
+    await openCaseStudy(withoutDemo.title);
     expect(screen.queryByRole('button', { name: /open interactive demo/i })).not.toBeInTheDocument();
   });
 
@@ -97,9 +97,9 @@ describe('launching the playground from a project', () => {
     expect(dialog).toContainElement(document.activeElement as HTMLElement);
   });
 
-  it('does not leak demo data into the case study itself', () => {
+  it('does not leak demo data into the case study itself', async () => {
     render(<Projects />);
-    openCaseStudy('VakilConnect');
+    await openCaseStudy('VakilConnect');
 
     expect(screen.queryByText(/Adv\. Demo/)).not.toBeInTheDocument();
   });

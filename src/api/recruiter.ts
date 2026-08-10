@@ -1,12 +1,7 @@
 import * as local from '../data/content';
 import { engineeringEntries } from '../data/engineering';
-import type {
-  EngineeringEntry,
-  Profile,
-  Project,
-  Skill,
-  SkillGroup,
-} from './types';
+import type { EngineeringEntry, Profile, Project, SkillGroup } from './types';
+import type { Competency, RecruiterLink, RecruiterSummary } from './recruiter-types';
 
 /**
  * Recruiter Mode selectors.
@@ -22,18 +17,6 @@ import type {
  * carry the projects that actually use them, computed from the project stacks.
  */
 
-export interface Competency {
-  group: SkillGroup;
-  skills: Skill[];
-  /** Titles of projects whose stack actually uses something in this group. */
-  evidence: string[];
-}
-
-export interface RecruiterLink {
-  label: string;
-  href: string;
-  external: boolean;
-}
 
 /** Order chosen for a recruiter scan: what they are hiring for, first. */
 const COMPETENCY_ORDER: SkillGroup[] = [
@@ -75,7 +58,7 @@ export function getCoreCompetencies(): Competency[] {
     const evidence = projects
       .filter((p) => p.stack.some((tech) => skills.some((s) => mentions(tech, s.name))))
       .map((p) => p.title);
-    return { group, skills, evidence };
+    return { group, skills: skills.map((s) => s.name), evidence };
   }).filter((c) => c.skills.length > 0 && c.evidence.length > 0);
 }
 
@@ -125,4 +108,26 @@ export function getRecruiterLinks(): RecruiterLink[] {
   if (email) links.push({ label: 'Email', href: `mailto:${email}`, external: false });
 
   return links;
+}
+
+
+/**
+ * Demo-mode equivalent of GET /api/recruiter.
+ *
+ * Assembles the same payload the backend returns, from the same local sources
+ * the rest of demo mode uses. Not a second copy of the résumé — every field is
+ * derived from `data/content.ts` and `data/engineering.ts`.
+ */
+export function buildRecruiterSummary(): RecruiterSummary {
+  const profile = getRecruiterProfile();
+  return {
+    name: profile.name,
+    headline: profile.headline,
+    location: profile.location,
+    email: profile.email,
+    links: getRecruiterLinks(),
+    competencies: getCoreCompetencies(),
+    featuredProjects: getFeaturedProjects(),
+    engineeringHighlights: getEngineeringHighlights(),
+  };
 }

@@ -9,27 +9,27 @@ import { getProjects, hasArchitecture } from '../api';
  * that opens an empty diagram.
  */
 
-const openCaseStudy = (title: string) =>
-  fireEvent.click(screen.getByRole('button', { name: `Open case study: ${title}` }));
+const openCaseStudy = async (title: string) =>
+  fireEvent.click(await screen.findByRole('button', { name: `Open case study: ${title}` }));
 
 const launchArchitecture = async () => {
-  openCaseStudy('VakilConnect');
+  await openCaseStudy('VakilConnect');
   fireEvent.click(screen.getByRole('button', { name: /explore architecture/i }));
   await screen.findByRole('heading', { name: 'VakilConnect', level: 2 });
   return screen.getByRole('dialog', { name: /architecture viewer/i });
 };
 
 describe('launching the architecture viewer', () => {
-  it('shows the entry point only for projects that have architecture data', () => {
+  it('shows the entry point only for projects that have architecture data', async () => {
     render(<Projects />);
 
-    openCaseStudy('VakilConnect');
+    await openCaseStudy('VakilConnect');
     expect(screen.getByRole('button', { name: /explore architecture/i })).toBeInTheDocument();
 
     fireEvent.keyDown(document, { key: 'Escape' });
 
     const without = getProjects().find((p) => !hasArchitecture(p.architecture))!;
-    openCaseStudy(without.title);
+    await openCaseStudy(without.title);
     expect(
       screen.queryByRole('button', { name: /explore architecture/i })
     ).not.toBeInTheDocument();

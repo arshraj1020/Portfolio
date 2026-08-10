@@ -1,15 +1,34 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { FiArrowUpRight, FiGithub, FiX } from 'react-icons/fi';
+import { FiArrowUpRight, FiGithub, FiLayers, FiPlay, FiX } from 'react-icons/fi';
 import Reveal from '../components/Reveal';
-import { projects } from '../data/content';
+import Overlay from '../components/Overlay';
+import { getProjects, type PlaygroundId } from '../api';
+// Manifest only — importing the architecture accessors here would drag the
+// whole dataset onto the critical path.
+import { hasArchitecture } from '../api/architecture-manifest';
 import { getLenis } from '../hooks/useLenis';
 import './projects.css';
 
+// Lazily loaded: the demo is a self-contained application that most visitors
+// will never open, so it must not sit in the initial bundle.
+const VakilConnectPlayground = lazy(
+  () => import('../playground/VakilConnectPlayground')
+);
+const ArchitectureViewer = lazy(() => import('../architecture/ArchitectureViewer'));
+
 /** Each project is an object in the world; selecting one unfolds its case study. */
 export default function Projects() {
+  const projects = getProjects();
   const [open, setOpen] = useState<number | null>(null);
+  const [playground, setPlayground] = useState<PlaygroundId | null>(null);
+  // Held until the case study has finished animating out. Two elements with
+  // aria-modal="true" must never be in the accessibility tree at once, and the
+  // exit animation would otherwise overlap the demo opening.
+  const [pendingPlayground, setPendingPlayground] = useState<PlaygroundId | null>(null);
+  const [architecture, setArchitecture] = useState<string | null>(null);
+  const [pendingArchitecture, setPendingArchitecture] = useState<string | null>(null);
   const lastFocused = useRef<HTMLElement | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -49,7 +68,7 @@ export default function Projects() {
   const active = open === null ? null : projects[open];
 
   return (
-    <section className="projects chapter" aria-label="Projects">
+    <section id="projects" className="projects chapter" aria-label="Projects">
       <Reveal><p className="eyebrow">004 — Built things</p></Reveal>
       <Reveal delay={0.05}>
         <h2 className="projects__head">Selected work</h2>
@@ -69,14 +88,13 @@ export default function Projects() {
             whileHover={{ y: -6 }}
             aria-label={`Open case study: ${p.title}`}
           >
-            <span className="objcard__glyph" aria-hidden />
             <span className="objcard__idx coord">{String(i + 1).padStart(2, '0')}</span>
             <span className="objcard__kind coord">{p.kind}</span>
             <span className="objcard__title">{p.title}</span>
             <span className="objcard__stack">
               {p.stack.slice(0, 4).map((s) => <span key={s} className="chip">{s}</span>)}
             </span>
-            <span className="objcard__cue"><FiArrowUpRight /></span>
+            <span className="objcard__cue">Explore <FiArrowUpRight aria-hidden /></span>
           </motion.button>
         ))}
       </div>
@@ -84,7 +102,18 @@ export default function Projects() {
       {/* Portalled to <body>: #content has z-index 2, which would otherwise trap
           the overlay beneath the progress rail (z-index 40). */}
       {createPortal(
-        <AnimatePresence>
+        <AnimatePresence
+          onExitComplete={() => {
+            if (pendingPlayground) {
+              setPlayground(pendingPlayground);
+              setPendingPlayground(null);
+            }
+            if (pendingArchitecture) {
+              setArchitecture(pendingArchitecture);
+              setPendingArchitecture(null);
+            }
+          }}
+        >
           {active && (
             <motion.div
               className="proj-modal"
@@ -136,17 +165,71 @@ export default function Projects() {
                   </div>
                 </div>
 
-                {active.github && (
-                  <a className="proj-detail__link" href={active.github} target="_blank" rel="noreferrer">
-                    <FiGithub /> View on GitHub <FiArrowUpRight />
-                  </a>
-                )}
+                <div className="proj-detail__actions">
+                  {active.playground && (
+                    <button
+                      type="button"
+                      className="proj-detail__demo"
+                      onClick={() => {
+                        // Swap rather than stack: nested dialogs make Escape
+                        // ambiguous and focus management fragile. The demo opens
+                        // once this modal's exit completes.
+                        setPendingPlayground(active.playground!);
+                        close();
+                      }}
+                    >
+                      <FiPlay /> Open interactive demo
+                    </button>
+                  )}
+
+                  {hasArchitecture(active.architecture) && (
+                    <button
+                      type="button"
+                      className="proj-detail__arch"
+                      onClick={() => {
+                        setPendingArchitecture(active.architecture!);
+                        close();
+                      }}
+                    >
+                      <FiLayers /> Explore architecture
+                    </button>
+                  )}
+
+                  {active.github && (
+                    <a className="proj-detail__link" href={active.github} target="_blank" rel="noreferrer">
+                      <FiGithub /> View on GitHub <FiArrowUpRight />
+                    </a>
+                  )}
+                </div>
               </motion.article>
             </motion.div>
           )}
         </AnimatePresence>,
         document.body
       )}
+
+      <Overlay
+        open={playground === 'vakilconnect'}
+        onClose={() => setPlayground(null)}
+        label="VakilConnect interactive demo"
+      >
+        <Suspense fallback={<p className="pg__state coord">Loading demo…</p>}>
+          <VakilConnectPlayground onClose={() => setPlayground(null)} />
+        </Suspense>
+      </Overlay>
+
+      <Overlay
+        open={architecture !== null}
+        onClose={() => setArchitecture(null)}
+        label="Architecture viewer"
+      >
+        <Suspense fallback={<p className="arc__panelempty coord">Loading architecture…</p>}>
+          <ArchitectureViewer
+            projectId={architecture ?? undefined}
+            onClose={() => setArchitecture(null)}
+          />
+        </Suspense>
+      </Overlay>
     </section>
   );
 }

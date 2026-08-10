@@ -1,15 +1,34 @@
 import { motion } from 'framer-motion';
 import { FiArrowUpRight } from 'react-icons/fi';
 import Reveal from '../components/Reveal';
-import { github, profile } from '../data/content';
+import { getGitHubProfile, getProfile } from '../api';
 import ContribGrid from '../components/ContribGrid';
 import './github.css';
 
-/** A hand-built GitHub-inspired showcase — authentic data, custom motion. */
+/**
+ * GitHub showcase.
+ *
+ * Repository names and descriptions are stable and shown directly. Everything
+ * that changes over time — counts, language shares, last-updated timestamps,
+ * the contribution graph — is nullable and renders an explicit "pending"
+ * state until the live integration supplies it. Nothing here is a stand-in
+ * number.
+ */
 export default function GitHub() {
+  const github = getGitHubProfile();
+  const profile = getProfile();
+
+  const stats: Array<[number | null, string]> = [
+    [github.repoCount, 'repositories'],
+    [github.followers, 'followers'],
+    [github.following, 'following'],
+  ];
+
+  const hasLanguageShares = github.languages.every((l) => l.share !== null);
+
   return (
     <section className="gh chapter" aria-label="GitHub">
-      <Reveal><p className="eyebrow">006 — The coding journey</p></Reveal>
+      <Reveal><p className="eyebrow">007 — The coding journey</p></Reveal>
       <div className="gh__top">
         <Reveal delay={0.05}>
           <div className="gh__id">
@@ -25,57 +44,59 @@ export default function GitHub() {
       </div>
 
       <div className="gh__stats">
-        {[
-          [github.repoCount, 'repositories'],
-          [github.followers, 'followers'],
-          [github.following, 'following'],
-        ].map(([v, l]) => (
-          <Reveal key={l as string} className="gh__stat">
-            <span className="gh__statv">{v}</span>
-            <span className="coord">{l}</span>
+        {stats.map(([value, label]) => (
+          <Reveal key={label} className="gh__stat">
+            <span className="gh__statv">{value ?? '—'}</span>
+            <span className="coord">{label}</span>
           </Reveal>
         ))}
       </div>
 
       <Reveal delay={0.05}>
-        <ContribGrid />
+        <ContribGrid weeks={github.contributions} />
       </Reveal>
 
       <div className="gh__body">
         <div className="gh__langs">
           <h3 className="coord gh__subtitle">Languages</h3>
-          <div className="langbar" role="img" aria-label="Language distribution">
-            {github.languages.map((l) => (
-              <motion.span
-                key={l.name}
-                className="langbar__seg"
-                style={{ background: l.color }}
-                initial={{ width: 0 }}
-                whileInView={{ width: `${l.share}%` }}
-                viewport={{ once: true }}
-                transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
-                title={`${l.name} ${l.share}%`}
-              />
-            ))}
-          </div>
+
+          {/* The proportional bar needs real percentages. Without them it would
+              be decoration masquerading as data, so it is simply not rendered. */}
+          {hasLanguageShares && (
+            <div className="langbar" role="img" aria-label="Language distribution">
+              {github.languages.map((l) => (
+                <motion.span
+                  key={l.name}
+                  className="langbar__seg"
+                  style={{ background: l.color }}
+                  initial={{ width: 0 }}
+                  whileInView={{ width: `${l.share}%` }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+                  title={`${l.name} ${l.share}%`}
+                />
+              ))}
+            </div>
+          )}
+
           <ul className="langlist">
             {github.languages.map((l) => (
               <li key={l.name}>
                 <span className="dot" style={{ background: l.color }} /> {l.name}
-                <span className="coord"> {l.share}%</span>
+                {l.share !== null && <span className="coord"> {l.share}%</span>}
               </li>
             ))}
           </ul>
         </div>
 
         <div className="gh__repos">
-          <h3 className="coord gh__subtitle">Pinned & recent</h3>
+          <h3 className="coord gh__subtitle">Pinned &amp; recent</h3>
           <div className="repos">
             {github.repos.map((r, i) => (
               <motion.a
                 key={r.name}
                 className="repo"
-                href={`${profile.socials.github}/${r.name}`}
+                href={r.url}
                 target="_blank"
                 rel="noreferrer"
                 initial={{ opacity: 0, y: 16 }}
@@ -88,7 +109,12 @@ export default function GitHub() {
                 <span className="repo__desc">{r.desc}</span>
                 <span className="repo__meta">
                   <span className="dot" style={{ background: r.color }} /> {r.lang}
-                  <span className="coord repo__upd">updated {r.updated}</span>
+                  {r.stars !== null && <span className="coord">★ {r.stars}</span>}
+                  {r.updatedAt !== null && (
+                    <span className="coord repo__upd">
+                      updated {new Date(r.updatedAt).toLocaleDateString()}
+                    </span>
+                  )}
                 </span>
               </motion.a>
             ))}

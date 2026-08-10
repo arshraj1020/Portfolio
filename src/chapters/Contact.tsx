@@ -1,10 +1,11 @@
 import { motion } from 'framer-motion';
 import { FiGithub, FiLinkedin, FiMail, FiCode, FiInstagram } from 'react-icons/fi';
-import { profile } from '../data/content';
+import { getProfile } from '../api';
 import './contact.css';
 
 /** The universe dissolves (particles scatter in the 3D layer). One point remains. */
 export default function Contact() {
+  const profile = getProfile();
   const links = [
     { icon: <FiMail />, label: profile.email, href: `mailto:${profile.email}`, primary: true },
     { icon: <FiGithub />, label: 'github.com/arshraj1020', href: profile.socials.github },
@@ -26,7 +27,7 @@ export default function Contact() {
         viewport={{ once: true }}
         transition={{ duration: 1 }}
       >
-        008 — The one point that remains
+        009 — The one point that remains
       </motion.p>
 
       <motion.h2

@@ -31,6 +31,11 @@ export default function Scene() {
         gl.setClearColor(new THREE.Color('#060708'), 1);
       }}
     >
+      {/* Scene fog is kept for any future material that opts into it, but note
+          it does NOT affect the particle field: a raw ShaderMaterial ignores
+          scene fog unless the fog chunks are compiled into it. Depth
+          attenuation for the particles is done explicitly in the vertex
+          shader via uFogNear / uFogFar. */}
       <fog attach="fog" args={['#060708', 6, 16]} />
       <Suspense fallback={null}>
         <ParticleField />

@@ -1,35 +1,54 @@
-.projects__head { font-size: clamp(2.4rem, 7vw, 5rem); margin: 1rem 0 3rem; }
+.projects__head { font-size: var(--t-h2); margin: var(--s-3) 0 var(--s-6); }
 .projects__list { display: grid; gap: 1.2rem; }
 
+/* Cards sit on an opaque surface so the project — not the field behind it — is
+   what the eye lands on. The decorative archetype glyph is reduced to a small
+   accent rule: at 54px it was the largest element on the card, which put a
+   piece of abstract geometry above the project name in the hierarchy. */
 .objcard {
   position: relative; text-align: left; cursor: pointer;
-  background: linear-gradient(180deg, var(--ink) 0%, var(--void) 100%);
+  background: var(--ink);
   border: 1px solid var(--line); color: var(--fg);
-  padding: 2rem 2.2rem; display: grid; gap: 0.7rem;
-  grid-template-columns: auto 1fr auto; grid-template-areas:
-    "idx kind cue" "glyph title title" "glyph stack stack";
+  padding: var(--s-4) clamp(1.4rem, 3vw, 2.2rem);
+  display: grid; gap: var(--s-2);
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    "idx  kind  cue"
+    "title title title"
+    "stack stack stack";
   align-items: center; overflow: hidden;
-  transition: border-color 0.5s ease, background 0.5s ease;
+  transition: border-color 0.4s ease, background 0.4s ease;
   font-family: var(--body);
 }
-.objcard:hover { border-color: var(--line-strong); }
+.objcard::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+  background: var(--signal-dim); opacity: 0.5;
+  transition: opacity 0.4s ease, background 0.4s ease;
+}
+.objcard:hover { border-color: var(--line-strong); background: var(--ink-2); }
+.objcard:hover::before { opacity: 1; background: var(--signal); }
+
+/* VakilConnect leads the list; the accent rule marks it without shouting. */
+.objcard--monolith::before { opacity: 0.85; }
+
 .objcard__idx { grid-area: idx; color: var(--signal); }
 .objcard__kind { grid-area: kind; }
-.objcard__cue { grid-area: cue; font-size: 1.3rem; color: var(--signal-dim); transition: transform 0.4s ease; }
-.objcard:hover .objcard__cue { transform: translate(3px, -3px); color: var(--signal); }
-.objcard__title { grid-area: title; font-family: var(--display); font-size: clamp(1.3rem, 3vw, 2rem); line-height: 1.08; }
-.objcard__stack { grid-area: stack; display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.4rem; }
-
-/* The 3D-ish "object" glyph — distinct silhouette per archetype */
-.objcard__glyph {
-  grid-area: glyph; width: 54px; height: 54px; align-self: start; margin-top: 0.3rem;
-  border: 1px solid var(--signal-dim); position: relative;
-  transition: transform 0.7s cubic-bezier(0.16,1,0.3,1);
+.objcard__cue {
+  grid-area: cue; display: inline-flex; align-items: center; gap: 0.4rem;
+  font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--signal-dim);
+  transition: color 0.3s ease;
 }
-.objcard:hover .objcard__glyph { transform: rotate(45deg) scale(0.9); }
-.objcard--monolith .objcard__glyph { border-radius: 2px; background: linear-gradient(160deg, rgba(111,180,216,0.16), transparent); }
-.objcard--capsule .objcard__glyph { border-radius: 50%; }
-.objcard--archive .objcard__glyph { border-radius: 2px; box-shadow: 6px 6px 0 -1px rgba(111,180,216,0.25); }
+.objcard__cue svg { transition: transform 0.4s ease; }
+.objcard:hover .objcard__cue { color: var(--signal); }
+.objcard:hover .objcard__cue svg { transform: translate(3px, -3px); }
+.objcard__title {
+  grid-area: title; font-family: var(--display);
+  font-size: clamp(1.25rem, 2.6vw, 1.75rem); line-height: 1.12;
+  max-width: 32ch;
+}
+.objcard__stack { grid-area: stack; display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: var(--s-1); }
+.objcard__glyph { display: none; }
 
 .chip {
   font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.04em;
@@ -66,8 +85,32 @@
   font-family: var(--mono); font-size: 0.85rem; color: var(--signal);
   border-bottom: 1px solid var(--signal-dim); padding-bottom: 3px;
 }
+.proj-detail__actions { display: flex; align-items: center; gap: 1.6rem; flex-wrap: wrap; }
+.proj-detail__demo {
+  display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 2rem;
+  font-family: var(--mono); font-size: 0.85rem; letter-spacing: 0.04em;
+  color: var(--void); background: var(--signal); border: 1px solid var(--signal);
+  padding: 0.7rem 1.15rem; border-radius: 2px; cursor: pointer;
+  transition: opacity 0.25s ease;
+}
+.proj-detail__demo:hover { opacity: 0.86; }
+.proj-detail__arch {
+  display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 2rem;
+  font-family: var(--mono); font-size: 0.85rem; letter-spacing: 0.04em;
+  color: var(--fg); background: transparent; border: 1px solid var(--line-strong);
+  padding: 0.7rem 1.15rem; border-radius: 2px; cursor: pointer;
+  transition: border-color 0.25s ease, color 0.25s ease;
+}
+.proj-detail__arch:hover { border-color: var(--signal); color: var(--signal); }
+@media (max-width: 560px) {
+  .proj-detail__actions { gap: 1rem; }
+  .proj-detail__demo, .proj-detail__arch { width: 100%; justify-content: center; }
+}
 @media (max-width: 680px) {
-  .objcard { grid-template-columns: 1fr auto; grid-template-areas: "idx cue" "title title" "kind kind" "stack stack"; }
-  .objcard__glyph { display: none; }
-  .proj-detail__grid { grid-template-columns: 1fr; gap: 1.5rem; }
+  .objcard {
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "idx kind" "title title" "stack stack" "cue cue";
+  }
+  .objcard__cue { justify-self: start; margin-top: var(--s-2); }
+  .proj-detail__grid { grid-template-columns: 1fr; gap: var(--s-3); }
 }

@@ -30,9 +30,12 @@ export function sampleText(
       // the glyph mask (alpha is 255 everywhere and would match every pixel).
       const lum = data[(y * width + x) * 4];
       if (lum > 128) {
-        // Map into world space, centered. Aspect ~ width/height.
-        const px = (x / width - 0.5) * 10;
-        const py = -(y / height - 0.5) * 2.5;
+        // Map into world space, centered. Aspect ~ width/height, preserved.
+        // Scaled down from 10x2.5: at the hero camera distance the wider
+        // mapping spanned the full viewport, so the name read as a foreground
+        // object competing with the headline rather than sitting behind it.
+        const px = (x / width - 0.5) * 7.2;
+        const py = -(y / height - 0.5) * 1.8;
         const pz = (Math.random() - 0.5) * 0.25;
         pts.push(px, py, pz);
       }

@@ -1,12 +1,14 @@
 import { motion } from 'framer-motion';
 import Reveal from '../components/Reveal';
-import { skills } from '../data/content';
+import { getSkillGroups, getSkillsByGroup } from '../api';
 import './skills.css';
-
-const groups = ['Languages', 'ML / DL', 'Computer Vision', 'Frameworks', 'Data', 'Tools'] as const;
 
 /** No bars, no percentages. Each tool is named by what it does in the work. */
 export default function Skills() {
+  // Derived from the data rather than hardcoded, so adding a skill in a new
+  // group cannot silently drop it from the page.
+  const groups = getSkillGroups();
+
   return (
     <section className="skills chapter" aria-label="Skills">
       <Reveal><p className="eyebrow">003 — Instruments</p></Reveal>
@@ -19,7 +21,7 @@ export default function Skills() {
           <div className="skills__group" key={g}>
             <h3 className="skills__gtitle coord">{g}</h3>
             <ul className="skills__list">
-              {skills.filter((s) => s.group === g).map((s, i) => (
+              {getSkillsByGroup(g).map((s, i) => (
                 <motion.li
                   key={s.name}
                   className="skill"

@@ -1,35 +1,64 @@
 .overture__grid {
-  display: grid; grid-template-columns: 1.1fr 0.9fr; gap: clamp(2rem, 6vw, 6rem);
+  display: grid;
+  grid-template-columns: 1.1fr 0.8fr;
+  gap: clamp(2rem, 6vw, 5rem);
   align-items: center;
 }
 .overture__head {
-  font-size: clamp(2rem, 5vw, 3.6rem); margin: 1.2rem 0 1.5rem; max-width: 16ch;
+  font-size: var(--t-h2); margin: var(--s-3) 0 var(--s-4); max-width: 15ch;
 }
 .overture__head em { font-style: italic; color: var(--signal); }
-.overture__body { color: var(--fg-dim); font-size: 1.05rem; max-width: 46ch; }
-.overture__roles { list-style: none; margin-top: 2rem; display: grid; gap: 0.5rem; }
-.overture__role { font-family: var(--mono); font-size: 0.85rem; color: var(--fg); letter-spacing: 0.02em; }
+.overture__body { color: var(--fg-dim); font-size: var(--t-lead); max-width: var(--measure-tight); }
+.overture__roles { list-style: none; margin-top: var(--s-4); display: grid; gap: var(--s-1); }
+.overture__role {
+  font-family: var(--mono); font-size: 0.82rem; color: var(--fg);
+  letter-spacing: 0.02em;
+}
 .overture__role .coord { color: var(--signal); margin-right: 0.4rem; }
 
+/* Portrait.
+   Anchored to the grid rather than floating: a hairline frame, a flat top edge
+   aligned to the heading, and a caption that sits inside the frame so the image
+   reads as a plate in an editorial layout instead of an image dropped beside
+   text. No drop shadows, no rounded card, no glass. */
 .portrait {
-  position: relative; border: 1px solid var(--line-strong);
-  overflow: hidden; background: var(--ink);
+  position: relative;
+  border: 1px solid var(--line-strong);
+  overflow: hidden;
+  background: var(--ink);
 }
 .portrait::after {
   content: ''; position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(6,7,8,0) 55%, rgba(6,7,8,0.75));
+  background: linear-gradient(180deg, rgba(6,7,8,0) 45%, rgba(6,7,8,0.88));
   pointer-events: none;
 }
 .portrait img {
-  width: 100%; display: block; aspect-ratio: 3/4; object-fit: cover;
-  filter: grayscale(0.25) contrast(1.05);
+  width: 100%; display: block;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: 50% 22%;
+  filter: grayscale(0.35) contrast(1.04);
   transition: filter 0.9s ease, transform 1.2s cubic-bezier(0.16,1,0.3,1);
 }
-.portrait:hover img { filter: grayscale(0) contrast(1.05); transform: scale(1.03); }
+.portrait:hover img { filter: grayscale(0) contrast(1.04); transform: scale(1.02); }
 .portrait figcaption {
-  position: absolute; left: 1rem; bottom: 0.9rem; z-index: 2; color: var(--bone-dim);
+  position: absolute; left: var(--s-3); right: var(--s-3); bottom: var(--s-3);
+  z-index: 2; color: var(--bone-dim);
+  display: flex; justify-content: space-between; gap: var(--s-2);
+  border-top: 1px solid rgba(236, 230, 218, 0.18);
+  padding-top: var(--s-2);
 }
+
 @media (max-width: 860px) {
-  .overture__grid { grid-template-columns: 1fr; }
-  .overture__portrait { max-width: 360px; }
+  .overture__grid { grid-template-columns: 1fr; gap: var(--s-5); }
+  /* Portrait first on mobile: the face is the fastest way to establish that a
+     person is behind this, and it stops the column from opening with a wall
+     of text. */
+  .overture__portrait { order: -1; max-width: 300px; }
+  .overture__head { max-width: 100%; }
+}
+
+@media (max-width: 560px) {
+  .overture__portrait { max-width: 100%; }
+  .portrait img { aspect-ratio: 3 / 2; object-position: 50% 18%; }
 }

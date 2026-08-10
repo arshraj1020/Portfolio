@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import './contribgrid.css';
 
@@ -6,7 +5,7 @@ const WEEKS = 52;
 const DAYS = 7;
 
 /* One shared set of variants. Staggering through the parent means a SINGLE
-   IntersectionObserver for the whole grid — the previous version gave each of
+   IntersectionObserver for the whole grid — an earlier version gave each of
    the 364 cells its own `whileInView`, which is 364 observers on one screen. */
 const gridV = { hidden: {}, show: { transition: { staggerChildren: 0.012 } } };
 const colV = { hidden: {}, show: { transition: { staggerChildren: 0.004 } } };
@@ -15,42 +14,37 @@ const cellV = {
   show: { opacity: 1, scale: 1, transition: { duration: 0.3 } },
 };
 
-/**
- * A GitHub-style contribution heatmap. Deterministic pseudo-random pattern
- * (seeded) so it reads as a real, active year without claiming exact counts.
- */
-export default function ContribGrid() {
-  const cells = useMemo(() => {
-    let seed = 20260706;
-    const rand = () => {
-      // 32-bit LCG kept in integer range with >>> 0 — plain `%` on the raw
-      // product drifts past 2^53 and loses the low bits that carry the noise.
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-    const out: number[][] = [];
-    for (let w = 0; w < WEEKS; w++) {
-      const col: number[] = [];
-      // Recent weeks skew more active.
-      const recency = w / WEEKS;
-      for (let d = 0; d < DAYS; d++) {
-        const base = rand();
-        const active = base * (0.5 + recency * 0.8);
-        col.push(active < 0.32 ? 0 : active < 0.5 ? 1 : active < 0.7 ? 2 : active < 0.86 ? 3 : 4);
-      }
-      out.push(col);
-    }
-    return out;
-  }, []);
+const SHADES = ['#12181d', '#173a3f', '#1f6b6f', '#3fa0a3', '#6fd0cf'];
 
-  const shades = ['#12181d', '#173a3f', '#1f6b6f', '#3fa0a3', '#6fd0cf'];
+interface Props {
+  /**
+   * 52 weeks x 7 days of contribution levels (0-4). `null` means "not loaded".
+   *
+   * This component previously GENERATED this data with a seeded random number
+   * generator and labelled it to screen readers as a real year of GitHub
+   * activity. It doesn't any more. If there is no real data, it renders an
+   * empty grid and says so.
+   */
+  weeks?: number[][] | null;
+}
+
+const emptyGrid = () => Array.from({ length: WEEKS }, () => Array<number>(DAYS).fill(0));
+
+/** A GitHub-style contribution heatmap. Renders only data it is given. */
+export default function ContribGrid({ weeks = null }: Props) {
+  const hasData = weeks !== null && weeks.length > 0;
+  const cells = hasData ? weeks : emptyGrid();
 
   return (
     <div className="contrib">
       <motion.div
         className="contrib__grid"
         role="img"
-        aria-label="A year of GitHub contributions, consistently active"
+        aria-label={
+          hasData
+            ? 'GitHub contribution activity over the past year'
+            : 'Contribution activity placeholder — live data not yet connected'
+        }
         variants={gridV}
         initial="hidden"
         whileInView="show"
@@ -62,7 +56,7 @@ export default function ContribGrid() {
               <motion.span
                 key={d}
                 className="contrib__cell"
-                style={{ background: shades[lvl] }}
+                style={{ background: SHADES[lvl] ?? SHADES[0] }}
                 variants={cellV}
               />
             ))}
@@ -70,11 +64,19 @@ export default function ContribGrid() {
         ))}
       </motion.div>
 
-      <div className="contrib__legend coord" aria-hidden>
-        less
-        {shades.map((s, i) => <span key={i} className="contrib__cell" style={{ background: s }} />)}
-        more
-      </div>
+      {hasData ? (
+        <div className="contrib__legend coord" aria-hidden>
+          less
+          {SHADES.map((s, i) => (
+            <span key={i} className="contrib__cell" style={{ background: s }} />
+          ))}
+          more
+        </div>
+      ) : (
+        <p className="contrib__legend coord">
+          contribution data loads from the GitHub API — not yet connected
+        </p>
+      )}
     </div>
   );
 }

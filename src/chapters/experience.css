@@ -1,5 +1,5 @@
-.exp__head { font-size: clamp(2.4rem, 7vw, 5rem); margin: 1rem 0 3rem; }
-.exp__stream { display: grid; gap: 3.5rem; }
+.exp__head { font-size: var(--t-h2); margin: var(--s-3) 0 var(--s-6); }
+.exp__stream { display: grid; gap: var(--s-6); }
 .memory {
   border-left: 1px solid var(--line); padding-left: clamp(1.2rem, 3vw, 2.4rem);
   position: relative;
@@ -10,10 +10,10 @@
 }
 .memory__world { font-family: var(--display); font-style: italic; color: var(--amber); margin-bottom: 1rem; font-size: 1.05rem; }
 .memory__head { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; flex-wrap: wrap; }
-.memory__role { font-size: clamp(1.4rem, 3.5vw, 2.1rem); }
+.memory__role { font-size: var(--t-h3); }
 .memory__org { color: var(--fg-dim); margin-top: 0.3rem; }
 .memory__period { white-space: nowrap; }
-.memory__summary { color: var(--fg); margin: 1.2rem 0 1rem; max-width: 60ch; }
-.memory__points { list-style: none; display: grid; gap: 0.6rem; max-width: 64ch; }
+.memory__summary { color: var(--fg); margin: var(--s-3) 0; max-width: var(--measure); }
+.memory__points { list-style: none; display: grid; gap: var(--s-2); max-width: var(--measure); }
 .memory__points li { color: var(--fg-dim); padding-left: 1.1rem; position: relative; }
 .memory__points li::before { content: '·'; position: absolute; left: 0; color: var(--signal); }

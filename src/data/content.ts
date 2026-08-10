@@ -1,12 +1,30 @@
-// Single source of truth. Everything on the page reads from here.
-// Reconciled from résumé (primary), GitHub (arshraj1020), and LinkedIn.
+// Local content source.
+//
+// This module is the CURRENT implementation behind `src/api`. Components must
+// not import it directly — they go through the data-access layer so that a
+// Spring Boot API can replace this file without touching the UI.
+//
+// Sourcing rule: every claim here must be traceable to the résumé or to
+// something verifiable in this repository. Nothing is embellished. Fields that
+// require an external API are `null`, never a plausible-looking placeholder.
 
-export const profile = {
+import type {
+  Achievement,
+  Certification,
+  Education,
+  Experience,
+  GitHubProfile,
+  Profile,
+  Project,
+  Skill,
+} from '../api/types';
+
+export const profile: Profile = {
   name: 'Arsh Raj',
   roles: [
-    'AI Engineer',
+    'Backend Engineer',
+    'AI / ML Engineer',
     'Computer Vision Researcher',
-    'Machine Learning Engineer',
     'Full-Stack Developer',
   ],
   location: 'Ranchi, India',
@@ -19,10 +37,10 @@ export const profile = {
     instagram: 'https://instagram.com/__arsh_raj',
   },
   // Short line used under the assembled name.
-  tagline: 'Teaching machines to see, hear, and act.',
+  tagline: 'I build backends that hold up, and models that see.',
 };
 
-export const education = [
+export const education: Education[] = [
   {
     school: 'VIT Bhopal University',
     place: 'Bhopal, Madhya Pradesh',
@@ -39,30 +57,18 @@ export const education = [
   },
 ];
 
-export interface Experience {
-  role: string;
-  org: string;
-  place: string;
-  period: string;
-  summary: string;
-  points: string[];
-  // A short "world" phrase — the mood each memory reconstructs.
-  world: string;
-}
-
 export const experience: Experience[] = [
   {
-    role: 'Research Intern',
+    role: 'Research Intern — Computer Vision & Robot Imitation Learning',
     org: 'Indian Institute of Technology (IIT) Mandi',
     place: 'Mandi, Himachal Pradesh',
     period: 'May 2026 – Jul 2026',
-    world: 'a signal, pulled clean from noise',
-    summary:
-      'Research on machine learning and deep learning for speech enhancement, under faculty guidance.',
+    world: 'a gesture, turned into an instruction',
+    summary: 'Computer vision pipelines for robot imitation learning, under faculty guidance.',
     points: [
-      'Built and evaluated CNN-, RNN-, and Autoencoder-based architectures for speech denoising.',
-      'Ran audio preprocessing with STFT, spectrogram generation, and feature extraction for robust training.',
-      'Measured model quality with SNR, PESQ, and other objective speech-quality metrics.',
+      'Engineered computer vision pipelines in Python with YOLOv8 and OpenCV for custom object detection, segmentation, and tracking of cloth, bottles, mops, and other manipulation objects in robot demonstration videos.',
+      'Built trajectory extraction and Pixel Variance Image (PVI) generation pipelines, automating dataset creation for robot imitation learning.',
+      'Implemented and benchmarked transformer- and CNN-based action recognition architectures (ViViT, VideoMAE, EfficientNet, VGG) in PyTorch and TensorFlow for temporal action segmentation.',
     ],
   },
   {
@@ -71,44 +77,91 @@ export const experience: Experience[] = [
     place: 'Remote',
     period: 'Dec 2025 – Feb 2026',
     world: 'a mood, given an interface',
-    summary:
-      'Designed interfaces for a mood-based social companion platform at an early-stage startup.',
+    summary: 'Interface work for an early-stage social companion platform.',
     points: [
-      'Designed user-friendly interfaces for a mood-based social companion platform.',
-      'Improved usability through intuitive layouts and accessibility enhancements.',
-      'Aligned design decisions with product goals alongside the engineering team.',
+      'Translated product requirements into shipped features within an Agile delivery cycle, collaborating with engineers to validate technical feasibility of interface specifications and reduce design-to-implementation rework.',
     ],
   },
 ];
 
-export interface Project {
-  title: string;
-  kind: string;
-  period: string;
-  stack: string[];
-  problem: string;
-  solution: string;
-  highlights: string[];
-  github?: string;
-  live?: string;
-  // Visual archetype for the 3D object.
-  form: 'monolith' | 'capsule' | 'archive';
-}
-
+// Ordered by how strongly each piece of work demonstrates the target profile:
+// backend engineering first, then applied AI/CV, then earlier work.
 export const projects: Project[] = [
   {
+    title: 'VakilConnect',
+    kind: 'Legal-Tech Backend Platform',
+    period: '2026',
+    domain: 'Backend',
+    // Stack verified against the repository README, not the résumé. The résumé
+    // says MySQL and Docker; the repo runs PostgreSQL 16 and lists "No Docker
+    // or CI" under Known Limitations. The repo wins.
+    stack: [
+      'Java 21',
+      'Spring Boot 3.5',
+      'Spring Security',
+      'JWT',
+      'PostgreSQL 16',
+      'Flyway',
+      'Next.js 15',
+      'Testcontainers',
+    ],
+    problem:
+      'Finding a lawyer in India usually means asking around and hoping the recommendation is sound. Making that checkable needs verified credentials, real availability, and ratings that can only come from consultations that actually happened — which is a backend problem before it is an interface one.',
+    solution:
+      'A full-stack platform with three roles — client, lawyer, admin. A Spring Boot 3.5 API over PostgreSQL 16 handles auth, RBAC, discovery, the booking lifecycle and reviews; a Next.js 15 frontend consumes it. The schema is Flyway-managed with Hibernate in validate mode.',
+    highlights: [
+      'Stateless JWT with BCrypt hashing and role-based access enforced server-side — the token carries no role claim, so authorization happens where it is authoritative.',
+      'Double-booking prevented by a partial unique index in PostgreSQL rather than application logic that could be raced.',
+      '224 backend integration tests running against a real PostgreSQL 16 via Testcontainers, applying the actual Flyway migrations with ddl-auto: validate.',
+      'Flyway-managed schema (V1–V6), a normalised reference-data model with trigram-backed city search, and a GlobalExceptionHandler mapping typed exceptions onto 400/401/403/404/409.',
+    ],
+    github: 'https://github.com/arshraj1020/vakil-connect',
+    live: 'https://vakil-connect-sage.vercel.app',
+    form: 'monolith',
+    playground: 'vakilconnect',
+    architecture: 'vakilconnect',
+  },
+  {
+    title: 'AI-Powered Traffic Incident Analysis System',
+    kind: 'Computer Vision & Deep Learning',
+    period: '2026',
+    domain: 'Computer Vision',
+    stack: ['Python', 'YOLOv8', 'PyTorch', 'OpenCV', 'Object Tracking'],
+    problem:
+      'Traffic camera footage is mostly uneventful, which is exactly why people are bad at watching it. The signal — a near miss, a collision — is rare, brief, and easy to miss.',
+    solution:
+      'An end-to-end computer vision system that classifies road incidents from video streams as No Incident, Near Collision, or Collision, each with a confidence score.',
+    highlights: [
+      'Built an end-to-end system classifying road incidents from video streams into three categories, each with a confidence score.',
+      'Integrated YOLOv8 multi-class detection with multi-object tracking and automated CSV reporting.',
+      'Profiled and optimised the inference pipeline to raise frame throughput on long videos.',
+    ],
+    github: 'https://github.com/arshraj1020/road-incident-detection-system',
+    form: 'capsule',
+  },
+  {
     title: 'Robot Imitation Learning from Human Demonstrations',
-    kind: 'Computer Vision & Deep Learning Research',
-    period: 'Jan 2026 – Present',
-    stack: ['Python', 'YOLOv8', 'MediaPipe', 'TensorFlow', 'OpenCV', 'ViViT', 'VideoMAE'],
+    kind: 'Computer Vision Research · IIT Mandi',
+    period: 'May 2026 – Jul 2026',
+    domain: 'Computer Vision',
+    stack: [
+      'Python',
+      'YOLOv8',
+      'PyTorch',
+      'TensorFlow',
+      'OpenCV',
+      'ViViT',
+      'VideoMAE',
+      'EfficientNet',
+    ],
     problem:
       'Robots struggle to learn manipulation tasks the way people do — by watching. Turning raw video of a human into a repeatable robot action is an open research problem.',
     solution:
-      'A framework that lets a robot replicate human manipulation tasks from visual demonstrations, combining detection, hand-pose estimation, and motion understanding into one pipeline.',
+      'Vision pipelines that take demonstration video through detection, trajectory extraction, and Pixel Variance Image generation, then benchmark transformer- and CNN-based architectures for temporal action segmentation.',
     highlights: [
-      'Integrated YOLOv8 and MediaPipe for object detection, trajectory tracking, and hand-pose estimation.',
-      'Designed a trajectory-segmentation pipeline and generated Pixel Variance Images (PVI) for action recognition using EfficientNet, ViViT, and VideoMAE.',
-      'Co-author on a research manuscript based on this work, currently in preparation for publication.',
+      'Detection, segmentation, and tracking of manipulation objects — cloth, bottles, mops — in demonstration video using YOLOv8 and OpenCV.',
+      'Trajectory extraction and Pixel Variance Image (PVI) pipelines that automate dataset creation.',
+      'Benchmarked ViViT, VideoMAE, EfficientNet, and VGG in PyTorch and TensorFlow for temporal action segmentation.',
     ],
     form: 'monolith',
   },
@@ -116,6 +169,7 @@ export const projects: Project[] = [
     title: 'Multiple Disease Prediction System',
     kind: 'Machine Learning',
     period: 'Dec 2024 – Aug 2025',
+    domain: 'AI / ML',
     stack: ['Python', 'Streamlit', 'Scikit-learn', 'XGBoost', 'Random Forest'],
     problem:
       'Screening for different diseases usually means different tools. People need one place to get a fast, first-pass risk read.',
@@ -132,6 +186,7 @@ export const projects: Project[] = [
     title: 'Enhanced Workshop Booking System',
     kind: 'FOSSEE, IIT Bombay — UI/UX Enhancement',
     period: 'Jan 2026 – Feb 2026',
+    domain: 'Frontend',
     stack: ['React', 'HTML', 'CSS', 'Bootstrap', 'Django'],
     problem:
       'An open-source workshop booking tool worked, but its booking flow and interface were inconsistent and dated.',
@@ -142,73 +197,171 @@ export const projects: Project[] = [
       'Built a responsive interface compatible with the Django backend.',
       'Improved booking flow and interface consistency.',
     ],
-    github: 'https://github.com/arshraj1020/workshopbooking',
+    github: 'https://github.com/arshraj1020/workshop_booking',
     form: 'archive',
   },
 ];
 
-export interface Skill {
-  name: string;
-  // The verb — what this tool does in Arsh's hands.
-  does: string;
-  group: 'Languages' | 'ML / DL' | 'Computer Vision' | 'Frameworks' | 'Data' | 'Tools';
-}
-
 export const skills: Skill[] = [
-  { name: 'Python', does: 'builds the systems', group: 'Languages' },
-  { name: 'Java', does: 'structures the backends', group: 'Languages' },
+  // Languages
+  { name: 'Java', does: 'carries the backend', group: 'Languages' },
+  { name: 'Python', does: 'builds the models', group: 'Languages' },
   { name: 'JavaScript', does: 'moves the interface', group: 'Languages' },
   { name: 'SQL', does: 'queries the truth', group: 'Languages' },
-  { name: 'TensorFlow', does: 'trains neural networks', group: 'ML / DL' },
-  { name: 'Keras', does: 'shapes the layers', group: 'ML / DL' },
-  { name: 'Scikit-learn', does: 'fits the models', group: 'ML / DL' },
-  { name: 'XGBoost', does: 'boosts the signal', group: 'ML / DL' },
-  { name: 'OpenCV', does: 'reads the pixels', group: 'Computer Vision' },
-  { name: 'MediaPipe', does: 'tracks the motion', group: 'Computer Vision' },
-  { name: 'YOLOv8', does: 'finds the objects', group: 'Computer Vision' },
-  { name: 'React', does: 'constructs interfaces', group: 'Frameworks' },
-  { name: 'Spring Boot', does: 'serves the logic', group: 'Frameworks' },
-  { name: 'Streamlit', does: 'ships the demo', group: 'Frameworks' },
-  { name: 'Hibernate', does: 'maps the objects', group: 'Frameworks' },
+
+  // Backend
+  { name: 'Spring Boot', does: 'serves the logic', group: 'Backend' },
+  { name: 'Spring Security', does: 'guards the routes', group: 'Backend' },
+  { name: 'REST APIs', does: 'defines the contract', group: 'Backend' },
+  { name: 'JWT Auth', does: 'proves who you are', group: 'Backend' },
+  { name: 'JDBC', does: 'talks to the database', group: 'Backend' },
+  { name: 'Swagger / OpenAPI', does: 'documents the surface', group: 'Backend' },
+  { name: 'Microservices', does: 'splits the monolith', group: 'Backend' },
+
+  // Data
   { name: 'MySQL', does: 'stores the state', group: 'Data' },
   { name: 'PostgreSQL', does: 'holds the records', group: 'Data' },
+
+  // ML / AI
+  { name: 'PyTorch', does: 'trains the networks', group: 'ML / AI' },
+  { name: 'TensorFlow', does: 'serves the graphs', group: 'ML / AI' },
+  { name: 'Scikit-learn', does: 'fits the models', group: 'ML / AI' },
+  { name: 'XGBoost', does: 'boosts the signal', group: 'ML / AI' },
+
+  // Computer Vision
+  { name: 'OpenCV', does: 'reads the pixels', group: 'Computer Vision' },
+  { name: 'YOLOv8', does: 'finds the objects', group: 'Computer Vision' },
+  { name: 'MediaPipe', does: 'tracks the motion', group: 'Computer Vision' },
+
+  // Frontend
+  { name: 'React', does: 'constructs interfaces', group: 'Frontend' },
+  { name: 'Streamlit', does: 'ships the demo', group: 'Frontend' },
+
+  // Tools
+  { name: 'Docker', does: 'makes it reproducible', group: 'Tools' },
   { name: 'Git', does: 'connects the timelines', group: 'Tools' },
-  { name: 'Docker-ready workflow', does: 'ships repeatably', group: 'Tools' },
+  { name: 'Maven', does: 'builds the project', group: 'Tools' },
+  { name: 'Postman', does: 'probes the endpoints', group: 'Tools' },
+  { name: 'CI/CD', does: 'ships it repeatedly', group: 'Tools' },
 ];
 
-export const achievements = [
+// Every figure below is traceable to the résumé.
+export const achievements: Achievement[] = [
   { value: 1000, suffix: '+', label: 'DSA problems solved across platforms' },
   { value: 350, suffix: '+', label: 'problems solved on LeetCode' },
-  { value: 15, suffix: '', label: 'public repositories on GitHub' },
+  { value: 2000, suffix: '+', label: 'students supported — TCS campus drive, 2025' },
   { value: 2, suffix: '', label: 'research & internship roles' },
 ];
 
-export const certifications = [
+export const certifications: Certification[] = [
+  {
+    name: 'Oracle Cloud Infrastructure 2025 Certified Foundations Associate',
+    by: 'Oracle University',
+  },
   { name: 'Decode Java + DSA 1.0', by: 'Physics Wallah (PW Skills)' },
-  { name: 'Oracle Cloud Infrastructure 2025 Certified Foundations Associate', by: 'Oracle University' },
 ];
 
-// GitHub — reconstructed from screenshots, not embedded.
-export const github = {
+/**
+ * GitHub.
+ *
+ * Repository names and descriptions are stable facts. Everything that changes
+ * over time — counts, stars, language shares, last-updated timestamps, the
+ * contribution graph — is `null` and stays that way until the live integration
+ * supplies it. The previous version hardcoded these, including an
+ * `updated: 'today'` that was permanently wrong and a seeded-random
+ * contribution graph presented as real activity.
+ */
+export const github: GitHubProfile = {
   handle: 'arshraj1020',
-  followers: 2,
-  following: 3,
-  repoCount: 15,
+  repoCount: null,
+  followers: null,
+  following: null,
+  contributions: null,
   languages: [
-    { name: 'Python', share: 42, color: '#4B8BBE' },
-    { name: 'JavaScript', share: 24, color: '#E8C34A' },
-    { name: 'Java', share: 20, color: '#C88A3A' },
-    { name: 'PHP', share: 8, color: '#7A7FB0' },
-    { name: 'Other', share: 6, color: '#5A6472' },
+    { name: 'Python', color: '#4B8BBE', share: null },
+    { name: 'Java', color: '#C88A3A', share: null },
+    { name: 'JavaScript', color: '#E8C34A', share: null },
   ],
   repos: [
-    { name: 'vakil-connect', desc: 'AI-powered lawyer discovery and appointment booking platform.', lang: 'Java', color: '#C88A3A', updated: 'today' },
-    { name: 'cloth-bend-segmentation', desc: 'Real-time cloth bend trajectory segmentation using YOLOv8 OBB with automatic bend-point detection.', lang: 'Python', color: '#4B8BBE', updated: '5 days ago' },
-    { name: 'YOLO-Trajectory-Segmentation', desc: 'Object trajectory tracking & segmentation with YOLOv8, motion-start detection, and bend-angle analysis.', lang: 'Python', color: '#4B8BBE', updated: '3 weeks ago' },
-    { name: 'road-incident-detection-system', desc: 'Detects road incidents from video streams.', lang: 'Python', color: '#4B8BBE', updated: 'Jun 2' },
-    { name: 'multiple-disease-prediction', desc: 'Streamlit ML app predicting diabetes, heart disease, and Parkinson’s.', lang: 'Python', color: '#4B8BBE', updated: 'Mar 30' },
-    { name: 'legal-platform-frontend', desc: 'Frontend for an AI legal-services platform.', lang: 'JavaScript', color: '#E8C34A', updated: 'May 15' },
-    { name: 'Data-Structure-Visualizers', desc: 'Interactive visualizers for core data structures.', lang: 'JavaScript', color: '#E8C34A', updated: 'Aug 20, 2025' },
-    { name: 'workshop_booking', desc: 'Redesigned workshop booking interface (FOSSEE, Django).', lang: 'Python', color: '#4B8BBE', updated: '5 days ago' },
+    {
+      name: 'vakil-connect',
+      desc: 'Lawyer discovery and appointment booking platform.',
+      lang: 'Java',
+      color: '#C88A3A',
+      url: 'https://github.com/arshraj1020/vakil-connect',
+      updatedAt: null,
+      stars: null,
+      forks: null,
+    },
+    {
+      name: 'road-incident-detection-system',
+      desc: 'Classifies road incidents from video streams with YOLOv8 and multi-object tracking.',
+      lang: 'Python',
+      color: '#4B8BBE',
+      url: 'https://github.com/arshraj1020/road-incident-detection-system',
+      updatedAt: null,
+      stars: null,
+      forks: null,
+    },
+    {
+      name: 'cloth-bend-segmentation',
+      desc: 'Real-time cloth bend trajectory segmentation using YOLOv8 OBB with automatic bend-point detection.',
+      lang: 'Python',
+      color: '#4B8BBE',
+      url: 'https://github.com/arshraj1020/cloth-bend-segmentation',
+      updatedAt: null,
+      stars: null,
+      forks: null,
+    },
+    {
+      name: 'YOLO-Trajectory-Segmentation',
+      desc: 'Object trajectory tracking and segmentation with YOLOv8, motion-start detection, and bend-angle analysis.',
+      lang: 'Python',
+      color: '#4B8BBE',
+      url: 'https://github.com/arshraj1020/YOLO-Trajectory-Segmentation',
+      updatedAt: null,
+      stars: null,
+      forks: null,
+    },
+    {
+      name: 'multiple-disease-prediction',
+      desc: 'Streamlit ML app predicting diabetes, heart disease, and Parkinson’s.',
+      lang: 'Python',
+      color: '#4B8BBE',
+      url: 'https://github.com/arshraj1020/multiple-disease-prediction',
+      updatedAt: null,
+      stars: null,
+      forks: null,
+    },
+    {
+      name: 'legal-platform-frontend',
+      desc: 'Frontend for the legal-services platform.',
+      lang: 'JavaScript',
+      color: '#E8C34A',
+      url: 'https://github.com/arshraj1020/legal-platform-frontend',
+      updatedAt: null,
+      stars: null,
+      forks: null,
+    },
+    {
+      name: 'Data-Structure-Visualizers',
+      desc: 'Interactive visualizers for core data structures.',
+      lang: 'JavaScript',
+      color: '#E8C34A',
+      url: 'https://github.com/arshraj1020/Data-Structure-Visualizers',
+      updatedAt: null,
+      stars: null,
+      forks: null,
+    },
+    {
+      name: 'workshop_booking',
+      desc: 'Redesigned workshop booking interface (FOSSEE, Django).',
+      lang: 'Python',
+      color: '#4B8BBE',
+      url: 'https://github.com/arshraj1020/workshop_booking',
+      updatedAt: null,
+      stars: null,
+      forks: null,
+    },
   ],
 };

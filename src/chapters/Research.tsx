@@ -2,10 +2,13 @@ import Reveal from '../components/Reveal';
 import { motion } from 'framer-motion';
 import './research.css';
 
+// NOTE: still hardcoded here rather than in the content source. Moving it is
+// tracked as debt in docs/portfolio-architecture.md §3.5 — it needs a diagram
+// type of its own rather than being forced into the Project shape.
 const pipeline = [
   { k: 'INPUT', label: 'Human demonstration', note: 'raw RGB video' },
-  { k: 'DETECT', label: 'YOLOv8 · MediaPipe', note: 'objects + hand pose' },
-  { k: 'TRACK', label: 'Trajectory segmentation', note: 'motion over time' },
+  { k: 'DETECT', label: 'YOLOv8 · OpenCV', note: 'objects + segmentation' },
+  { k: 'TRACK', label: 'Trajectory extraction', note: 'motion over time' },
   { k: 'ENCODE', label: 'PVI · ViViT · VideoMAE', note: 'action representation' },
   { k: 'ACT', label: 'Robot imitation', note: 'replicated task' },
 ];
@@ -20,9 +23,10 @@ export default function Research() {
       </Reveal>
       <Reveal delay={0.1}>
         <p className="research__lead">
-          Two threads run through the work: teaching robots to imitate people from
-          video, and teaching models to hear through noise. Both start with a messy
-          real-world signal and end with something a machine can act on.
+          One thread runs through the work: turning messy real-world video into
+          something a machine can act on. Detection and tracking give you objects,
+          trajectories give you intent, and action recognition turns a human
+          demonstration into an instruction a robot can follow.
         </p>
       </Reveal>
 
@@ -47,20 +51,20 @@ export default function Research() {
 
       <div className="research__threads">
         <Reveal className="thread">
-          <h3 className="thread__h">Robot imitation learning</h3>
+          <h3 className="thread__h">Robot imitation learning · IIT Mandi</h3>
           <p className="thread__p">
-            A framework that lets robots replicate human manipulation tasks from visual
-            demonstrations — detection, hand-pose estimation, and trajectory segmentation
-            feeding Pixel Variance Images for action recognition. Co-authored manuscript in
-            preparation.
+            Detection, segmentation, and tracking of manipulation objects — cloth,
+            bottles, mops — in robot demonstration video, feeding trajectory
+            extraction and Pixel Variance Image pipelines that automate dataset
+            creation.
           </p>
         </Reveal>
         <Reveal delay={0.1} className="thread">
-          <h3 className="thread__h">Speech enhancement · IIT Mandi</h3>
+          <h3 className="thread__h">Temporal action recognition</h3>
           <p className="thread__p">
-            CNN, RNN, and Autoencoder architectures for speech denoising. Audio preprocessing
-            via STFT and spectrograms; quality measured with SNR, PESQ, and other objective
-            metrics.
+            Transformer- and CNN-based architectures — ViViT, VideoMAE, EfficientNet,
+            VGG — implemented and benchmarked in PyTorch and TensorFlow for temporal
+            action segmentation.
           </p>
         </Reveal>
       </div>

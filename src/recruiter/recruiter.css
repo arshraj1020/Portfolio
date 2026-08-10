@@ -1,0 +1,204 @@
+/* Recruiter Mode — same editorial identity, tuned for scanning.
+   Dense but ruled: every block is separated by a hairline, nothing is a card
+   with a shadow, and the eye can travel top-to-bottom in one pass. */
+
+.rec {
+  position: relative;
+  z-index: 2;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: clamp(2rem, 6vh, 4rem) var(--edge) var(--s-6);
+}
+.rec__inner {
+  max-width: 68rem;
+  margin: 0 auto;
+  display: grid;
+  gap: var(--s-5);
+}
+
+/* Match the veil the portfolio uses, so the 3D field does not compete with
+   dense text. Applied on the body by App when the mode is active. */
+
+.rec__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  justify-self: start;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.1em;
+  background: transparent;
+  border: 0;
+  color: var(--fg-dim);
+  cursor: pointer;
+  padding: 0.3rem 0;
+  transition: color 0.25s ease;
+}
+.rec__back:hover { color: var(--signal); }
+.rec__back--foot {
+  margin-top: var(--s-3);
+  border: 1px solid var(--line-strong);
+  padding: 0.6rem 1rem;
+  border-radius: 2px;
+  color: var(--fg);
+}
+
+/* ---------- identity ---------- */
+.rec__id { display: grid; gap: 0.5rem; }
+.rec__name {
+  font-size: clamp(2.2rem, 6vw, 3.6rem);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  color: var(--bone);
+  margin-top: var(--s-2);
+}
+.rec__name:focus-visible { outline: 2px solid var(--signal); outline-offset: 6px; }
+.rec__role {
+  font-family: var(--mono);
+  font-size: 0.86rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--signal);
+}
+.rec__pitch {
+  color: var(--fg-dim);
+  font-size: var(--t-lead);
+  max-width: 52ch;
+  margin-top: var(--s-2);
+}
+
+.rec__links { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: var(--s-3); }
+.rec__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+  color: var(--fg);
+  border: 1px solid var(--line-strong);
+  padding: 0.55rem 0.95rem;
+  border-radius: 2px;
+  transition: border-color 0.25s ease, color 0.25s ease;
+}
+.rec__link:hover { border-color: var(--signal); color: var(--signal); }
+
+/* ---------- blocks ---------- */
+.rec__block { padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.rec__block--last { padding-bottom: var(--s-4); }
+.rec__h {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--signal-dim);
+  margin-bottom: var(--s-3);
+  font-weight: 400;
+}
+
+/* ---------- competencies ---------- */
+.rec__comps, .rec__projects, .rec__highlights { list-style: none; display: grid; }
+.rec__comps { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--s-3) var(--s-4); }
+.rec__comp { display: grid; gap: 0.25rem; align-content: start; }
+.rec__compname {
+  font-family: var(--display);
+  font-size: 1.08rem;
+  color: var(--bone);
+}
+.rec__compskills { color: var(--fg-dim); font-size: 0.86rem; line-height: 1.5; }
+.rec__evidence { line-height: 1.5; }
+
+/* ---------- projects ---------- */
+.rec__projects { gap: var(--s-3); }
+.rec__project {
+  display: grid;
+  gap: 0.3rem;
+  padding-left: var(--s-3);
+  border-left: 2px solid var(--signal-dim);
+}
+.rec__projhead { display: flex; align-items: baseline; gap: 0.7rem; flex-wrap: wrap; }
+.rec__projname { font-family: var(--display); font-size: 1.2rem; }
+.rec__projstack { line-height: 1.5; }
+.rec__projhi { color: var(--fg); font-size: 0.9rem; max-width: 70ch; margin-top: 0.2rem; }
+.rec__projlinks { display: flex; gap: var(--s-3); margin-top: 0.3rem; }
+.rec__small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--signal);
+  border-bottom: 1px solid var(--signal-dim);
+  padding-bottom: 2px;
+}
+
+/* ---------- proof ---------- */
+.rec__proof { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.rec__card {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  border: 1px solid var(--line);
+  background: var(--ink);
+  padding: var(--s-3);
+}
+.rec__cardname { font-family: var(--display); font-size: 1.08rem; }
+.rec__cardtext { color: var(--fg-dim); font-size: 0.86rem; }
+.rec__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-self: start;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  color: var(--void);
+  background: var(--signal);
+  border: 1px solid var(--signal);
+  padding: 0.6rem 1rem;
+  border-radius: 2px;
+  cursor: pointer;
+  margin-top: 0.3rem;
+  transition: opacity 0.25s ease;
+}
+.rec__action:hover { opacity: 0.86; }
+
+/* ---------- highlights ---------- */
+.rec__highlights { gap: var(--s-3); margin-bottom: var(--s-3); }
+.rec__highlight { display: grid; gap: 0.2rem; }
+.rec__hcat { letter-spacing: 0.2em; text-transform: uppercase; font-size: 0.58rem; }
+.rec__htitle { color: var(--fg); font-size: 0.95rem; }
+.rec__hsummary { color: var(--fg-dim); font-size: 0.86rem; max-width: 70ch; }
+
+/* ---------- contact ---------- */
+.rec__email {
+  font-family: var(--mono);
+  font-size: clamp(0.95rem, 2.6vw, 1.3rem);
+  color: var(--bone);
+  border-bottom: 1px solid var(--signal-dim);
+  padding-bottom: 3px;
+  justify-self: start;
+}
+.rec__email:hover { color: var(--signal); }
+.rec__note { display: block; margin-top: var(--s-2); }
+
+/* ---------- responsive ----------
+   Designed for the phone, not shrunk to it: one column, links become a
+   two-up grid with full-size tap targets, and the proof cards stack. */
+@media (max-width: 860px) {
+  .rec__proof { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 560px) {
+  .rec__inner { gap: var(--s-4); }
+  .rec__comps { grid-template-columns: 1fr; gap: var(--s-3); }
+  .rec__links { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .rec__link { justify-content: center; padding: 0.75rem 0.5rem; }
+  .rec__action { width: 100%; justify-content: center; }
+  .rec__projhi { font-size: 0.88rem; }
+}
+
+@media (max-width: 390px) {
+  .rec { padding-left: 1.1rem; padding-right: 1.1rem; }
+  .rec__links { grid-template-columns: 1fr; }
+}

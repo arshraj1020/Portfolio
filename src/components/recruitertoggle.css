@@ -1,0 +1,41 @@
+/* Mode switch. Deliberately small — it sits in the top-right as portfolio
+   chrome, not as a call to action competing with the hero. */
+.modetoggle {
+  position: fixed;
+  top: clamp(0.9rem, 2vh, 1.6rem);
+  right: clamp(0.9rem, 2vw, 1.6rem);
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-dim);
+  background: rgba(11, 14, 17, 0.72);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--line);
+  padding: 0.5rem 0.85rem;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: border-color 0.25s ease, color 0.25s ease;
+}
+.modetoggle:hover { border-color: var(--signal); color: var(--signal); }
+
+/* The 3D field steps back while dense recruiter content is on screen. This
+   reuses the existing veil token — no change to ParticleField or the shaders. */
+body[data-mode='recruiter'] { --veil: 0.8; }
+
+@media (max-width: 560px) {
+  .modetoggle {
+    /* Bottom-centre on phones: out of the thumb's way at the top, and it does
+       not collide with the hero heading. */
+    top: auto;
+    bottom: 0.9rem;
+    right: 50%;
+    transform: translateX(50%);
+    font-size: 0.64rem;
+    padding: 0.55rem 0.9rem;
+  }
+}

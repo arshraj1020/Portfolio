@@ -21,6 +21,7 @@ import type {
 
 export const profile: Profile = {
   name: 'Arsh Raj',
+  headline: 'Backend / AI Engineer',
   roles: [
     'Backend Engineer',
     'AI / ML Engineer',

@@ -53,6 +53,12 @@ export type ProjectForm = 'monolith' | 'capsule' | 'archive';
 export type ProjectDomain = 'Backend' | 'AI / ML' | 'Computer Vision' | 'Frontend';
 
 export interface Project {
+  /**
+   * Stable slug. Added when the REST API was introduced: `GET /api/projects/{id}`
+   * needs an identifier, and keying on the title would break the moment a
+   * title is edited.
+   */
+  id: string;
   title: string;
   kind: string;
   period: string;

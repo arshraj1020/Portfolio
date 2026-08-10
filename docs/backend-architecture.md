@@ -1,0 +1,207 @@
+# Backend Architecture
+
+**Status:** foundation. Written, not yet compiled or run — see [Verification](#verification).
+
+---
+
+## Why Spring Boot
+
+The portfolio targets backend roles, and the strongest evidence for a backend
+engineer is a backend they can be asked about. Serverless functions would have
+deployed alongside the frontend for free and with no cold-start problem, which
+is genuinely the cheaper engineering choice — but they would demonstrate
+TypeScript, which the frontend already demonstrates. Spring Boot is chosen for
+what it evidences, and that trade is deliberate rather than accidental.
+
+It is also the stack VakilConnect uses, so the two projects reinforce each
+other rather than splitting attention.
+
+## Why PostgreSQL
+
+Only one thing is stored today, but the roadmap is database-shaped: cached
+GitHub and LeetCode responses with a TTL, contact messages, and eventually
+embeddings for the AI assistant. `pgvector` lives in PostgreSQL, so choosing it
+now avoids introducing a second datastore later for the sake of the assistant.
+
+## Why a modular monolith
+
+The whole API is five read-only endpoints plus, later, a cached proxy, an inbox
+and an assistant. Splitting that into services would add deployment units,
+network hops and partial-failure modes without removing any coupling — the
+modules share one data model and one release cadence. Packages are organised so
+that extraction stays possible if any of them ever earns it.
+
+---
+
+## Data strategy — what is in the database, and what is not
+
+This is the decision worth defending, and the honest answer is **not
+everything**.
+
+| Content | Where | Why |
+|---|---|---|
+| **Projects** | PostgreSQL | The record other things join onto. The GitHub integration will attach live repository data per project; the AI assistant will retrieve against it. It also has real structure — ordered stacks, ordered highlights — that a normalised schema models well. |
+| **Engineering log** | Versioned Java constants | Append-only prose written in the same commit as the fix it describes. Read whole, never queried by field. A table would mean a schema migration per entry, and source control already provides history, review and rollback. |
+| **Architecture documents** | Versioned Java constants | A graph of nodes, edges and layered views. Normalising it would take four or five tables and several joins to reassemble a payload that is always requested whole. That is modelling for its own sake. |
+| **Identity and skill taxonomy** | Versioned Java constants | A handful of fields that change perhaps twice a year, read on every recruiter request. |
+| **Recruiter summary** | Derived at request time | Assembled from the project catalogue and the log. There is no second copy of the résumé, so competency evidence cannot drift from the projects actually published. |
+
+The general rule: **a table is for data whose lifecycle differs from the
+code's.** Content edited by editing the repository does not qualify. Content
+that arrives from a third party, from a visitor, or from a model does.
+
+When an author-facing editor exists, the log moves. Until then it would be
+ceremony.
+
+---
+
+## API
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/api/health` | `{"status":"UP"}` and nothing else |
+| `GET` | `/api/projects` | Curated order, strongest first |
+| `GET` | `/api/projects/{projectId}` | 404 `PROJECT_NOT_FOUND` |
+| `GET` | `/api/engineering` | Optional `?category=` filter |
+| `GET` | `/api/engineering/{entryId}` | 404 `ENTRY_NOT_FOUND` |
+| `GET` | `/api/architecture/{projectId}` | 404 `ARCHITECTURE_NOT_FOUND` |
+| `GET` | `/api/recruiter` | Derived summary |
+
+All read-only, all public. **No authentication**, because none of these
+endpoints has anything to protect. Adding a login to a public portfolio to
+"demonstrate security" would be theatre; it belongs with the first genuinely
+private endpoint, which is the contact inbox.
+
+### Health
+
+Spring Boot Actuator was deliberately not added. Its health endpoint reports
+component detail — database reachability, disk space, driver versions — which
+is useful internally and unnecessary exposure on a public URL. A three-line
+controller returns exactly what a load balancer needs.
+
+### Errors
+
+One envelope for every failure:
+
+```json
+{
+  "error": "PROJECT_NOT_FOUND",
+  "message": "No project with id 'nope'",
+  "status": 404,
+  "path": "/api/projects/nope",
+  "timestamp": "2026-08-10T…Z"
+}
+```
+
+`error` is a stable machine-readable token. Unexpected failures are logged in
+full server-side and answered with a fixed string, because exception text
+routinely contains SQL, file paths and parameter values. `include-stacktrace`
+and `include-message` are both `never`.
+
+Path variables are validated against a slug pattern *before* any lookup, so
+traversal and injection shapes are rejected at the boundary as 400s rather than
+reaching the repository.
+
+### CORS
+
+Origins come from `PORTFOLIO_FRONTEND_URL` and are listed explicitly.
+`allowedOrigins("*")` is not used: it is invalid with credentials, and would
+have to be unwound the moment an authenticated endpoint appears.
+
+---
+
+## Schema and migrations
+
+Three tables — `project`, `project_stack`, `project_highlight` — with the two
+collections ordered by an explicit `position` column and cascading from the
+parent.
+
+**Flyway owns the schema; Hibernate runs with `ddl-auto: validate`.** If a
+migration and an entity ever disagree, the application refuses to start. That
+is the desired behaviour: a silent schema drift is far more expensive than a
+loud startup failure.
+
+- `V1__project_catalogue.sql` — schema, with `CHECK` constraints on `domain`
+  and `form` so invalid values cannot be inserted by any path, and a unique
+  index on `display_order` so two projects cannot claim the same position.
+- `V2__project_seed.sql` — the catalogue.
+
+Migrations are forward-only and never edited after they are applied.
+
+---
+
+## Demo → API transition
+
+The frontend seam introduced earlier already isolates the UI from its source:
+
+```
+components → src/api → data/content.ts     (today)
+components → src/api → Spring Boot         (target)
+```
+
+This phase adds the other half — `src/api/http.ts`, a typed client whose return
+shapes match the DTOs — **without switching anything on**. `VITE_DATA_SOURCE`
+defaults to `demo`, and only an exact `"api"` opts in.
+
+The switchover is deliberately a separate phase, because it means converting
+the selectors from synchronous to promise-returning and giving every consumer
+loading, error and empty states. Doing that in the same change as introducing a
+backend would make any regression impossible to attribute.
+
+### Contract change
+
+`Project` gained a required `id`. `GET /api/projects/{id}` needs an
+identifier, and keying on the title would break the moment a title is edited.
+The TypeScript type, the local data and the Flyway seed all use the same five
+slugs, and a script verifies they match.
+
+Everything else is unchanged: `ProjectDto` and `EngineeringEntryDto` are field-
+for-field identical to the TypeScript interfaces, and `ArchitectureDto`
+deliberately mirrors the existing nested architecture model rather than
+introducing a second, normalised schema the UI would have to be rewritten for.
+
+Optional fields are omitted from JSON rather than sent as `null`, matching the
+TypeScript optional-property contract.
+
+---
+
+## Testing
+
+| Test | Kind | Needs |
+|---|---|---|
+| `HealthControllerTest` | `@WebMvcTest` | nothing |
+| `EngineeringControllerTest` | `@WebMvcTest` | nothing |
+| `ArchitectureControllerTest` | `@WebMvcTest` | nothing |
+| `ProjectApiIT` | `@SpringBootTest` | Docker |
+| `RecruiterApiIT` | `@SpringBootTest` | Docker |
+
+Integration tests run against a **real PostgreSQL 16 in Testcontainers**, not
+H2. The schema uses `CHECK` constraints and PostgreSQL-flavoured migrations, so
+an in-memory substitute would be testing a different database than the one that
+runs in production — which is exactly the class of defect Testcontainers exists
+to catch.
+
+`AbstractPostgresIT` is annotated `@EnabledIf("dockerAvailable")`, so `mvn test`
+still passes on a machine without Docker rather than failing for an
+environmental reason. Run it with Docker to actually exercise the migrations.
+
+---
+
+## Verification
+
+**Java compilation and runtime verification were not performed.** The
+development sandbox has a Java 11 JRE only — no `javac`, no Maven, no Docker,
+no PostgreSQL. Nothing in this module has been compiled, started, or executed.
+
+What *was* verified, by inspection:
+
+- every declared package matches its directory (30 files)
+- every cross-package type reference has a matching import
+- every `@Column` name exists in the Flyway schema (17/17)
+- seed values satisfy both `CHECK` constraints
+- backend project ids match the frontend slugs exactly
+- DTO field sets match the TypeScript interfaces field for field
+
+Everything else — that it compiles, that the context starts, that Hibernate
+validates against the migrated schema, that the tests pass — has to be
+confirmed locally.

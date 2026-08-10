@@ -89,6 +89,7 @@ export const experience: Experience[] = [
 // backend engineering first, then applied AI/CV, then earlier work.
 export const projects: Project[] = [
   {
+    id: 'vakilconnect',
     title: 'VakilConnect',
     kind: 'Legal-Tech Backend Platform',
     period: '2026',
@@ -123,6 +124,7 @@ export const projects: Project[] = [
     architecture: 'vakilconnect',
   },
   {
+    id: 'traffic-incident-analysis',
     title: 'AI-Powered Traffic Incident Analysis System',
     kind: 'Computer Vision & Deep Learning',
     period: '2026',
@@ -141,6 +143,7 @@ export const projects: Project[] = [
     form: 'capsule',
   },
   {
+    id: 'robot-imitation-learning',
     title: 'Robot Imitation Learning from Human Demonstrations',
     kind: 'Computer Vision Research · IIT Mandi',
     period: 'May 2026 – Jul 2026',
@@ -167,6 +170,7 @@ export const projects: Project[] = [
     form: 'monolith',
   },
   {
+    id: 'multiple-disease-prediction',
     title: 'Multiple Disease Prediction System',
     kind: 'Machine Learning',
     period: 'Dec 2024 – Aug 2025',
@@ -184,6 +188,7 @@ export const projects: Project[] = [
     form: 'capsule',
   },
   {
+    id: 'workshop-booking',
     title: 'Enhanced Workshop Booking System',
     kind: 'FOSSEE, IIT Bombay — UI/UX Enhancement',
     period: 'Jan 2026 – Feb 2026',

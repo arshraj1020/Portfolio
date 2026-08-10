@@ -17,3 +17,6 @@ yolov8n.pt
 
 # Test coverage output
 coverage
+
+# Java / Maven build output
+backend/target/

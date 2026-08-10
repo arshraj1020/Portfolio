@@ -15,3 +15,4 @@ export * from './architecture-types';
 export * from './architecture-manifest';
 export * from './architecture';
 export * from './recruiter';
+export * from './http';

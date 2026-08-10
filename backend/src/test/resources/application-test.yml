@@ -1,0 +1,15 @@
+# Test-profile configuration.
+#
+# It deliberately does NOT touch spring.flyway.* or spring.jpa.hibernate.ddl-auto.
+#
+# An earlier version disabled Flyway and set ddl-auto: none here, to "protect"
+# the @WebMvcTest slices. That protection was unnecessary — a web slice never
+# auto-configures a DataSource, so FlywayAutoConfiguration is not even
+# processed — and it was actively harmful: it disabled, for every test in this
+# profile, the exact behaviour the integration tests exist to verify.
+#
+# Integration tests now inherit production behaviour from application.yml:
+# Flyway owns the schema and Hibernate runs with ddl-auto: validate. The only
+# thing the tests override is WHICH database to point at.
+portfolio:
+  frontend-origins: http://localhost:5173

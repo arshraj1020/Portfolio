@@ -1,0 +1,5 @@
+# Developer convenience only. Nothing here may be a secret.
+logging:
+  level:
+    com.arshraj.portfolio: DEBUG
+    org.flywaydb: INFO

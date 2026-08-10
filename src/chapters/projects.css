@@ -94,9 +94,17 @@
   transition: opacity 0.25s ease;
 }
 .proj-detail__demo:hover { opacity: 0.86; }
+.proj-detail__arch {
+  display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 2rem;
+  font-family: var(--mono); font-size: 0.85rem; letter-spacing: 0.04em;
+  color: var(--fg); background: transparent; border: 1px solid var(--line-strong);
+  padding: 0.7rem 1.15rem; border-radius: 2px; cursor: pointer;
+  transition: border-color 0.25s ease, color 0.25s ease;
+}
+.proj-detail__arch:hover { border-color: var(--signal); color: var(--signal); }
 @media (max-width: 560px) {
   .proj-detail__actions { gap: 1rem; }
-  .proj-detail__demo { width: 100%; justify-content: center; }
+  .proj-detail__demo, .proj-detail__arch { width: 100%; justify-content: center; }
 }
 @media (max-width: 680px) {
   .objcard {

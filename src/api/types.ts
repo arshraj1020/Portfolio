@@ -68,6 +68,12 @@ export interface Project {
    * never has to branch on a project title.
    */
   playground?: PlaygroundId;
+  /**
+   * Matches an entry in the architecture data. Absent when no architecture
+   * has been documented for this project — the UI then shows no entry point,
+   * rather than a button leading to an empty or invented diagram.
+   */
+  architecture?: string;
 }
 
 export type PlaygroundId = 'vakilconnect';

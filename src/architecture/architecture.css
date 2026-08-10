@@ -1,0 +1,202 @@
+/* Architecture viewer — blueprint, not dashboard. Thin rules, flat surfaces,
+   one accent. Every colour comes from the existing token set. */
+
+.arc {
+  padding: clamp(1.4rem, 3vw, 2.4rem);
+  display: grid;
+  gap: var(--s-3);
+}
+
+.arc__bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.arc__title { font-size: var(--t-h3); margin-top: 0.4rem; }
+.arc__status { display: block; margin-top: 0.25rem; }
+.arc__close {
+  background: transparent; border: 1px solid var(--line); color: var(--fg);
+  width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; font-size: 1.05rem; flex-shrink: 0;
+  transition: border-color 0.3s ease, color 0.3s ease;
+}
+.arc__close:hover { border-color: var(--signal); color: var(--signal); }
+
+.arc__summary {
+  color: var(--fg-dim);
+  font-size: var(--t-body);
+  max-width: var(--measure);
+}
+
+.arc__selector, .arc__views { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.arc__views { border-bottom: 1px solid var(--line); padding-bottom: var(--s-2); }
+
+.arc__chip, .arc__tab {
+  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: transparent; border: 1px solid var(--line);
+  color: var(--fg-dim); padding: 0.45rem 0.85rem; border-radius: 2px;
+  cursor: pointer; transition: border-color 0.25s ease, color 0.25s ease;
+}
+.arc__chip:hover, .arc__tab:hover { border-color: var(--line-strong); color: var(--fg); }
+.arc__chip[aria-pressed='true'],
+.arc__tab[aria-selected='true'] {
+  border-color: var(--signal); color: var(--signal);
+  background: rgba(111, 180, 216, 0.08);
+}
+
+.arc__viewsummary {
+  color: var(--fg-dim); font-size: var(--t-body); max-width: var(--measure);
+}
+
+.arc__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: clamp(1.2rem, 3vw, 2.4rem);
+  align-items: start;
+  margin-top: var(--s-2);
+}
+
+/* ---------- diagram ---------- */
+.arc__diagram {
+  display: grid;
+  justify-items: center;
+  background: var(--ink);
+  border: 1px solid var(--line);
+  padding: var(--s-4) var(--s-3);
+  /* Faint grid, like drafting paper. Kept very low contrast. */
+  background-image:
+    linear-gradient(rgba(180, 205, 225, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(180, 205, 225, 0.035) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.arc__layerwrap { display: grid; justify-items: center; width: 100%; }
+.arc__layer { display: flex; gap: var(--s-2); flex-wrap: wrap; justify-content: center; }
+
+.arc-node {
+  display: grid; gap: 0.3rem; justify-items: start; text-align: left;
+  min-width: 15rem; max-width: 22rem;
+  background: var(--ink-2);
+  border: 1px solid var(--line-strong);
+  color: var(--fg);
+  padding: 0.85rem 1rem;
+  border-radius: 2px;
+  cursor: pointer;
+  font-family: var(--body);
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+.arc-node:hover { border-color: var(--signal-dim); background: var(--graphite); }
+.arc-node[aria-pressed='true'] {
+  border-color: var(--signal);
+  background: rgba(111, 180, 216, 0.09);
+}
+.arc-node.is-planned {
+  border-style: dashed;
+  border-color: var(--line);
+  background: transparent;
+  color: var(--fg-dim);
+}
+.arc-node__label { font-size: 0.95rem; font-weight: 500; }
+.arc-node__tech { line-height: 1.4; }
+
+/* Left accent encodes the kind. Subtle — a hairline, not a colour block. */
+.arc-node { border-left-width: 2px; }
+.arc-node--client { border-left-color: var(--bone-dim); }
+.arc-node--edge { border-left-color: var(--fg-faint); }
+.arc-node--service { border-left-color: var(--signal); }
+.arc-node--security { border-left-color: var(--amber); }
+.arc-node--data { border-left-color: var(--signal-dim); }
+.arc-node--observability { border-left-color: var(--fg-faint); }
+.arc-node--external { border-left-color: var(--line); }
+
+.arc-badge {
+  font-family: var(--mono); font-size: 0.58rem; letter-spacing: 0.16em;
+  text-transform: uppercase; padding: 0.15rem 0.4rem; border-radius: 2px;
+  margin-top: 0.15rem;
+}
+.arc-badge--implemented { color: #6fd0cf; border: 1px solid rgba(111, 208, 207, 0.35); }
+.arc-badge--planned { color: var(--fg-faint); border: 1px dashed var(--line-strong); }
+
+.arc-link { display: grid; justify-items: center; gap: 0.2rem; padding: 0.15rem 0; }
+.arc-link__line { width: 12px; height: 44px; overflow: visible; }
+.arc-link__line line, .arc-link__line polyline {
+  stroke: var(--signal-dim); stroke-width: 1; fill: none;
+}
+.arc-link.is-planned .arc-link__line line,
+.arc-link.is-planned .arc-link__line polyline { stroke: var(--line-strong); }
+.arc-link__label { text-align: center; }
+
+/* ---------- side channel ---------- */
+.arc__aside {
+  display: grid; gap: 0.4rem; justify-items: center;
+  width: 100%; margin: var(--s-2) 0 0;
+  padding-top: var(--s-2);
+  border-top: 1px dashed var(--line);
+}
+.arc__asidelabel { letter-spacing: 0.2em; }
+.arc__asidenodes { display: flex; gap: var(--s-2); flex-wrap: wrap; justify-content: center; }
+.arc__asideitem { display: grid; justify-items: center; gap: 0.2rem; }
+.arc__asideline { width: 1px; height: 14px; background: var(--line-strong); }
+.arc__asideline.is-planned { background: repeating-linear-gradient(var(--line-strong) 0 3px, transparent 3px 6px); }
+.arc__asideitem .arc-node { min-width: 12rem; }
+
+/* ---------- detail panel ---------- */
+.arc__panel {
+  border: 1px solid var(--line);
+  background: var(--ink);
+  padding: var(--s-3);
+  position: sticky; top: var(--s-3);
+  min-height: 12rem;
+}
+.arc__panel:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.arc__panelhead { display: flex; justify-content: space-between; gap: var(--s-2); align-items: flex-start; }
+.arc__panelname { font-size: 1.15rem; margin-bottom: 0.35rem; }
+.arc__panelclose {
+  background: transparent; border: 0; color: var(--fg-faint); cursor: pointer;
+  font-size: 1rem; padding: 0.2rem; line-height: 1;
+}
+.arc__panelclose:hover { color: var(--signal); }
+.arc__panellabel {
+  font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--signal-dim); margin: var(--s-3) 0 0.4rem;
+}
+.arc__paneltext { color: var(--fg-dim); font-size: 0.88rem; }
+.arc__panelmodule {
+  font-family: var(--mono); font-size: 0.72rem; color: var(--fg);
+  background: var(--ink-2); border: 1px solid var(--line);
+  padding: 0.45rem 0.6rem; word-break: break-word;
+}
+.arc__chips { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.arc__panelempty { line-height: 1.6; }
+
+.arc__foot { border-top: 1px solid var(--line); padding-top: var(--s-2); }
+.arc__src { color: var(--signal); border-bottom: 1px solid var(--signal-dim); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 900px) {
+  /* Panel moves below the diagram and stops being sticky — a sticky panel in a
+     scrolling dialog on a short viewport traps content. */
+  .arc__body { grid-template-columns: 1fr; }
+  .arc__panel { position: static; }
+  .arc-node { min-width: 0; width: 100%; max-width: 26rem; }
+  .arc__layer { width: 100%; }
+}
+
+@media (max-width: 560px) {
+  .arc__diagram { padding: var(--s-3) var(--s-2); }
+  .arc__asideitem .arc-node { min-width: 0; width: 100%; }
+  .arc__asidenodes { width: 100%; }
+  .arc__asideitem { width: 100%; }
+}
+
+@media (max-width: 390px) {
+  .arc { padding: 1rem; }
+  .arc__chip, .arc__tab { font-size: 0.66rem; padding: 0.4rem 0.6rem; }
+}
+
+/* Reduced motion: the viewer has no decorative motion to begin with, but the
+   hover/selection transitions are removed so nothing animates. */
+@media (prefers-reduced-motion: reduce) {
+  .arc-node, .arc__chip, .arc__tab, .arc__close { transition: none; }
+}

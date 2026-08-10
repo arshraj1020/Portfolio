@@ -11,3 +11,6 @@ export * from './portfolio';
 export * from './engineering';
 export * from './vakilconnect-types';
 export * from './vakilconnect';
+export * from './architecture-types';
+export * from './architecture-manifest';
+export * from './architecture';

@@ -58,22 +58,30 @@ describe('portfolio story', () => {
     expect(projects[0].domain).toBe('Backend');
   });
 
-  it('describes VakilConnect with its actual stack', () => {
+  it('describes VakilConnect with the stack its repository actually uses', () => {
     const vakil = getProjects().find((p) => p.title === 'VakilConnect');
     expect(vakil).toBeDefined();
-    for (const tech of ['Java', 'Spring Boot', 'Spring Security', 'JWT', 'MySQL', 'Docker']) {
+    for (const tech of [
+      'Java 21',
+      'Spring Boot 3.5',
+      'Spring Security',
+      'JWT',
+      'PostgreSQL 16',
+      'Flyway',
+    ]) {
       expect(vakil!.stack).toContain(tech);
     }
     expect(vakil!.github).toContain('github.com/arshraj1020');
   });
 
-  it('does not claim technologies VakilConnect has no evidence for', () => {
+  it('does not claim technologies the repository says are absent', () => {
     const vakil = getProjects().find((p) => p.title === 'VakilConnect')!;
     const stack = vakil.stack.join(' ').toLowerCase();
-    // Flyway and PostgreSQL are part of the FUTURE portfolio backend, not this
-    // project. Claiming them here would be fabrication.
-    expect(stack).not.toContain('flyway');
-    expect(stack).not.toContain('postgresql');
+    // The résumé claims MySQL and Docker. The repository README runs
+    // PostgreSQL 16 and lists "No Docker or CI" under Known Limitations, so
+    // neither may appear here. See docs/portfolio-architecture.md.
+    expect(stack).not.toContain('mysql');
+    expect(stack).not.toContain('docker');
   });
 
   it('surfaces the backend technologies the target roles ask for', () => {

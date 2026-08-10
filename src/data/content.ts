@@ -92,28 +92,34 @@ export const projects: Project[] = [
     kind: 'Legal-Tech Backend Platform',
     period: '2026',
     domain: 'Backend',
+    // Stack verified against the repository README, not the résumé. The résumé
+    // says MySQL and Docker; the repo runs PostgreSQL 16 and lists "No Docker
+    // or CI" under Known Limitations. The repo wins.
     stack: [
-      'Java',
-      'Spring Boot',
+      'Java 21',
+      'Spring Boot 3.5',
       'Spring Security',
       'JWT',
-      'MySQL',
-      'Docker',
-      'Swagger / OpenAPI',
+      'PostgreSQL 16',
+      'Flyway',
+      'Next.js 15',
+      'Testcontainers',
     ],
     problem:
-      'Finding the right lawyer means trawling directories with no consistent data, no verification, and no way to actually book anything. The hard part is not the interface — it is a trustworthy, secure backend underneath it.',
+      'Finding a lawyer in India usually means asking around and hoping the recommendation is sound. Making that checkable needs verified credentials, real availability, and ratings that can only come from consultations that actually happened — which is a backend problem before it is an interface one.',
     solution:
-      'A service-oriented Spring Boot backend connecting users with lawyers, built on layered MVC and SOLID principles across controller, service, and repository layers, with stateless JWT authentication and a containerised, reproducible deployment.',
+      'A full-stack platform with three roles — client, lawyer, admin. A Spring Boot 3.5 API over PostgreSQL 16 handles auth, RBAC, discovery, the booking lifecycle and reviews; a Next.js 15 frontend consumes it. The schema is Flyway-managed with Hibernate in validate mode.',
     highlights: [
-      'Architected a secure, service-oriented Spring Boot backend applying layered MVC design and SOLID principles across controller, service, and repository layers.',
-      'Developed and documented RESTful endpoints (Swagger / OpenAPI) for registration, login, and session management, secured with stateless JWT authentication and BCrypt password hashing.',
-      'Implemented centralised exception handling and request-level input validation, returning consistent error responses across the API.',
-      'Containerised the service and its MySQL database with Docker for reproducible builds, and modelled a normalised, indexed relational schema.',
+      'Stateless JWT with BCrypt hashing and role-based access enforced server-side — the token carries no role claim, so authorization happens where it is authoritative.',
+      'Double-booking prevented by a partial unique index in PostgreSQL rather than application logic that could be raced.',
+      '224 backend integration tests running against a real PostgreSQL 16 via Testcontainers, applying the actual Flyway migrations with ddl-auto: validate.',
+      'Flyway-managed schema (V1–V6), a normalised reference-data model with trigram-backed city search, and a GlobalExceptionHandler mapping typed exceptions onto 400/401/403/404/409.',
     ],
     github: 'https://github.com/arshraj1020/vakil-connect',
+    live: 'https://vakil-connect-sage.vercel.app',
     form: 'monolith',
     playground: 'vakilconnect',
+    architecture: 'vakilconnect',
   },
   {
     title: 'AI-Powered Traffic Incident Analysis System',

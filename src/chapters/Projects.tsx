@@ -1,10 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { FiArrowUpRight, FiGithub, FiPlay, FiX } from 'react-icons/fi';
+import { FiArrowUpRight, FiGithub, FiLayers, FiPlay, FiX } from 'react-icons/fi';
 import Reveal from '../components/Reveal';
 import Overlay from '../components/Overlay';
 import { getProjects, type PlaygroundId } from '../api';
+// Manifest only — importing the architecture accessors here would drag the
+// whole dataset onto the critical path.
+import { hasArchitecture } from '../api/architecture-manifest';
 import { getLenis } from '../hooks/useLenis';
 import './projects.css';
 
@@ -13,6 +16,7 @@ import './projects.css';
 const VakilConnectPlayground = lazy(
   () => import('../playground/VakilConnectPlayground')
 );
+const ArchitectureViewer = lazy(() => import('../architecture/ArchitectureViewer'));
 
 /** Each project is an object in the world; selecting one unfolds its case study. */
 export default function Projects() {
@@ -23,6 +27,8 @@ export default function Projects() {
   // aria-modal="true" must never be in the accessibility tree at once, and the
   // exit animation would otherwise overlap the demo opening.
   const [pendingPlayground, setPendingPlayground] = useState<PlaygroundId | null>(null);
+  const [architecture, setArchitecture] = useState<string | null>(null);
+  const [pendingArchitecture, setPendingArchitecture] = useState<string | null>(null);
   const lastFocused = useRef<HTMLElement | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -102,6 +108,10 @@ export default function Projects() {
               setPlayground(pendingPlayground);
               setPendingPlayground(null);
             }
+            if (pendingArchitecture) {
+              setArchitecture(pendingArchitecture);
+              setPendingArchitecture(null);
+            }
           }}
         >
           {active && (
@@ -172,6 +182,19 @@ export default function Projects() {
                     </button>
                   )}
 
+                  {hasArchitecture(active.architecture) && (
+                    <button
+                      type="button"
+                      className="proj-detail__arch"
+                      onClick={() => {
+                        setPendingArchitecture(active.architecture!);
+                        close();
+                      }}
+                    >
+                      <FiLayers /> Explore architecture
+                    </button>
+                  )}
+
                   {active.github && (
                     <a className="proj-detail__link" href={active.github} target="_blank" rel="noreferrer">
                       <FiGithub /> View on GitHub <FiArrowUpRight />
@@ -192,6 +215,19 @@ export default function Projects() {
       >
         <Suspense fallback={<p className="pg__state coord">Loading demo…</p>}>
           <VakilConnectPlayground onClose={() => setPlayground(null)} />
+        </Suspense>
+      </Overlay>
+
+      <Overlay
+        open={architecture !== null}
+        onClose={() => setArchitecture(null)}
+        label="Architecture viewer"
+      >
+        <Suspense fallback={<p className="arc__panelempty coord">Loading architecture…</p>}>
+          <ArchitectureViewer
+            projectId={architecture ?? undefined}
+            onClose={() => setArchitecture(null)}
+          />
         </Suspense>
       </Overlay>
     </section>

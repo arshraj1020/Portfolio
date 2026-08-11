@@ -28,3 +28,14 @@ backend/target/
 # home directory layout and installed tooling. No credentials, but nothing that
 # belongs in a public repository either, and nothing a reader ever wants.
 *.log
+
+# Documents dropped in the repository root.
+#
+# Coursework PDFs and .docx files were sitting here untracked — not project
+# files, but not junk either, so they are ignored rather than deleted. This is
+# the same accident that committed 570 KB of build logs: `git add -A` sweeps up
+# whatever happens to be in the root.
+#
+# Real project documentation lives in docs/ and is tracked normally.
+/*.pdf
+/*.docx

@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.headerDoesNotExist;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
@@ -175,5 +177,109 @@ class GitHubClientTest {
     // No expectations were set, and verify() passes only if nothing was sent —
     // which is what keeps a GitHub outage from breaking application startup.
     server.verify();
+  }
+
+  // ---------------------------------------------------------------- GraphQL
+
+  @Test
+  void doesNotEvenAttemptGraphQlWithoutAToken() {
+    GitHubClient client = clientWith(null);
+
+    // GraphQL is authenticated-only, so calling it unauthenticated buys a
+    // guaranteed 401. Not making the request is faster and more honest than
+    // learning that from GitHub. verify() passes only if nothing was sent.
+    assertThat(client.fetchContributionCalendar()).isNull();
+    server.verify();
+  }
+
+  @Test
+  void postsTheContributionQueryToTheGraphQlEndpointWithTheToken() {
+    GitHubClient client = clientWith(GitHubTestData.TOKEN);
+
+    server
+        .expect(requestTo("https://api.github.com/graphql"))
+        .andExpect(method(HttpMethod.POST))
+        .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer " + GitHubTestData.TOKEN))
+        .andExpect(jsonPath("$.query").value(containsString("contributionCalendar")))
+        .andExpect(jsonPath("$.query").value(containsString("contributionLevel")))
+        .andExpect(jsonPath("$.variables.login").value("arshraj1020"))
+        .andRespond(withSuccess(GitHubTestData.CALENDAR_JSON, MediaType.APPLICATION_JSON));
+
+    GitHubGraphQl.Calendar calendar = client.fetchContributionCalendar();
+
+    assertThat(calendar).isNotNull();
+    assertThat(calendar.totalContributions()).isEqualTo(9);
+    assertThat(calendar.weeks()).hasSize(2);
+    server.verify();
+  }
+
+  @Test
+  void treatsAGraphQlErrorPayloadAsAFailureDespiteTheHttp200() {
+    GitHubClient client = clientWith(GitHubTestData.TOKEN);
+
+    // GraphQL answers 200 and puts the problem in `errors`. A caller that only
+    // checks the status reads `data: null` as "this user has no contributions",
+    // which is a silent, plausible lie.
+    server
+        .expect(requestTo("https://api.github.com/graphql"))
+        .andRespond(
+            withSuccess(
+                "{\"data\":null,\"errors\":[{\"type\":\"NOT_FOUND\",\"message\":\"Could not resolve to a User\"}]}",
+                MediaType.APPLICATION_JSON));
+
+    assertThatThrownBy(client::fetchContributionCalendar)
+        .isInstanceOf(GitHubUnavailableException.class)
+        .extracting(e -> ((GitHubUnavailableException) e).getCode())
+        .isEqualTo("GITHUB_USER_NOT_FOUND");
+  }
+
+  @Test
+  void mapsAGraphQlRateLimitErrorOntoItsOwnCode() {
+    GitHubClient client = clientWith(GitHubTestData.TOKEN);
+    server
+        .expect(requestTo("https://api.github.com/graphql"))
+        .andRespond(
+            withSuccess(
+                "{\"data\":null,\"errors\":[{\"type\":\"RATE_LIMITED\",\"message\":\"limit\"}]}",
+                MediaType.APPLICATION_JSON));
+
+    assertThatThrownBy(client::fetchContributionCalendar)
+        .extracting(e -> ((GitHubUnavailableException) e).getCode())
+        .isEqualTo("GITHUB_RATE_LIMITED");
+  }
+
+  @Test
+  void neverForwardsAGraphQlErrorMessage() {
+    GitHubClient client = clientWith(GitHubTestData.TOKEN);
+    server
+        .expect(requestTo("https://api.github.com/graphql"))
+        .andRespond(
+            withSuccess(
+                "{\"data\":null,\"errors\":[{\"type\":\"FORBIDDEN\",\"message\":\"token lacks scope read:user for account 12345\"}]}",
+                MediaType.APPLICATION_JSON));
+
+    // Only the error TYPE is used. GraphQL messages can echo back account
+    // detail and scope names, and they are not ours to forward.
+    assertThatThrownBy(client::fetchContributionCalendar)
+        .hasMessage("GitHub is not responding normally")
+        .hasMessageNotContaining("token lacks scope")
+        .hasMessageNotContaining("12345");
+  }
+
+  @Test
+  void namesARejectedTokenInsteadOfCallingItAGenericOutage() {
+    GitHubClient client = clientWith(GitHubTestData.TOKEN);
+    server
+        .expect(requestTo("https://api.github.com/graphql"))
+        .andRespond(
+            withStatus(HttpStatus.UNAUTHORIZED)
+                .body("{\"message\":\"Bad credentials\"}")
+                .contentType(MediaType.APPLICATION_JSON));
+
+    // An expired or revoked token is a configuration problem. Reporting it as
+    // GITHUB_UNAVAILABLE would send someone hunting a network fault.
+    assertThatThrownBy(client::fetchContributionCalendar)
+        .extracting(e -> ((GitHubUnavailableException) e).getCode())
+        .isEqualTo("GITHUB_AUTH_FAILED");
   }
 }

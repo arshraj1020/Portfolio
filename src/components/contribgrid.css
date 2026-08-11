@@ -1,6 +1,18 @@
-.contrib { margin: 1rem 0 3rem; overflow-x: auto; padding-bottom: 0.5rem; }
+/* The grid is the centrepiece, so it gets room above and almost none below —
+   the streak figures beneath it are its caption, not the next section. */
+.contrib { margin: var(--s-3) 0 var(--s-3); overflow-x: auto; padding-bottom: 0.4rem; }
 .contrib__grid { display: flex; gap: 3px; min-width: 620px; }
 .contrib__col { display: grid; gap: 3px; }
 .contrib__cell { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
-.contrib__legend { display: flex; align-items: center; gap: 4px; margin-top: 0.8rem; }
+.contrib__legend { display: flex; align-items: center; gap: 4px; margin-top: 0.7rem; }
+/* The "why there is no data" copy is a sentence, not a legend row: it needs to
+   wrap and it must not inherit the legend's flex alignment. */
+.contrib__legend--note { display: block; max-width: 60ch; line-height: 1.5; }
 .contrib__legend .contrib__cell { width: 10px; height: 10px; }
+
+/* Narrow screens: smaller cells fit more of the year before the grid has to
+   scroll inside its own container. The page itself never scrolls sideways. */
+@media (max-width: 720px) {
+  .contrib__grid { gap: 2px; }
+  .contrib__cell { width: 9px; height: 9px; }
+}

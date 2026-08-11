@@ -81,7 +81,16 @@ class GitHubControllerTest {
                     3,
                     1,
                     Instant.parse("2026-07-01T10:00:00Z"))),
-            List.of(new GitHubDto.Language("Java", 1, 100)));
+            List.of(new GitHubDto.Language("Java", 1, 100)),
+            new GitHubDto.Contributions(
+                7,
+                2,
+                5,
+                2,
+                List.of(
+                    new GitHubDto.ContributionDay("2026-08-09", 3, 2),
+                    new GitHubDto.ContributionDay("2026-08-10", 4, 3))),
+            ContributionStatus.OK);
   }
 
   @Test
@@ -110,9 +119,46 @@ class GitHubControllerTest {
   }
 
   @Test
-  void omitsTheContributionGraphRatherThanInventingOne() throws Exception {
+  void servesTheRealContributionCalendarAndBothStreaks() throws Exception {
+    // This test used to assert `$.contributions` did NOT exist, because the
+    // calendar has no REST endpoint and inventing one was never acceptable.
+    // It is now fetched from the authenticated GraphQL API, so the assertion is
+    // reversed rather than deleted — the guarantee changed, the vigilance did
+    // not.
     mvc.perform(get("/api/github"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.contributions.totalContributions").value(7))
+        .andExpect(jsonPath("$.contributions.currentStreak").value(2))
+        .andExpect(jsonPath("$.contributions.longestStreak").value(5))
+        .andExpect(jsonPath("$.contributions.days.length()").value(2))
+        .andExpect(jsonPath("$.contributions.days[0].date").value("2026-08-09"))
+        .andExpect(jsonPath("$.contributions.days[0].count").value(3))
+        .andExpect(jsonPath("$.contributions.days[0].level").value(2))
+        .andExpect(jsonPath("$.contributions.activeDays").value(2))
+        .andExpect(jsonPath("$.contributionsStatus").value("OK"));
+  }
+
+  @Test
+  void omitsContributionsEntirelyWhenTheyCouldNotBeRetrieved() throws Exception {
+    service.next =
+        new GitHubDto(
+            "arshraj1020", "https://github.com/arshraj1020", 15,
+            Instant.parse("2026-08-10T12:00:00Z"), List.of(), List.of(), null,
+            ContributionStatus.AUTH_FAILED);
+
+    // Absent, NOT zeroed. An empty calendar with zero streaks is a different
+    // claim — "a year of no activity" — and it would be untrue.
+    mvc.perform(get("/api/github"))
+        .andExpect(status().isOk())
         .andExpect(jsonPath("$.contributions").doesNotExist())
+        // ...but the REASON is always present, so the UI never has to guess
+        // between "no token" and "token rejected" and pick the wrong message.
+        .andExpect(jsonPath("$.contributionsStatus").value("AUTH_FAILED"));
+  }
+
+  @Test
+  void stillOmitsTheVanityMetrics() throws Exception {
+    mvc.perform(get("/api/github"))
         .andExpect(jsonPath("$.followers").doesNotExist())
         .andExpect(jsonPath("$.following").doesNotExist());
   }

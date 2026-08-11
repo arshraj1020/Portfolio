@@ -53,8 +53,13 @@
   --s-3: 1.2rem;
   --s-4: 2rem;
   --s-5: 3.2rem;
-  --s-6: clamp(3.5rem, 8vh, 6rem);   /* between blocks within a chapter */
-  --s-7: clamp(5rem, 13vh, 9rem);    /* chapter padding */
+  --s-6: clamp(2.8rem, 5.5vh, 4rem);  /* between blocks within a chapter */
+  /* Chapter padding, and now the ONLY thing setting the gap between chapters.
+     While `.chapter` also forced min-height:100vh this was additive on top of
+     a viewport of dead space; at 13vh it produced up to 18rem of nothing
+     between sections. Two chapters' worth is now ~13rem at most — still
+     spacious, no longer a void. */
+  --s-7: clamp(3.5rem, 7.5vh, 6.5rem); /* chapter padding */
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -151,13 +156,26 @@ h3 { line-height: var(--lh-snug); }
     );
 }
 
+/*
+ * THE SOURCE OF THE BIG EMPTY BANDS
+ *
+ * This rule used to carry `min-height: 100vh` and `justify-content: center`,
+ * which forced EVERY chapter to at least a full viewport and floated its
+ * content in the middle. A 600px chapter on a 1300px screen became 1300px tall
+ * with ~350px of dead space above and below — before its own --s-7 padding was
+ * added on top. That is the gap visible above the GitHub section: not a margin
+ * anywhere, but a whole viewport of enforced emptiness.
+ *
+ * Height is now content-driven and --s-7 alone sets the rhythm between
+ * chapters. The two chapters that genuinely want a full screen — the hero and
+ * contact — already declare `min-height: 100vh` in their own CSS, so nothing
+ * about them changes.
+ */
 .chapter {
   position: relative;
-  min-height: 100vh;
   padding: var(--s-7) var(--edge);
   display: flex;
   flex-direction: column;
-  justify-content: center;
   max-width: var(--maxw);
   margin: 0 auto;
 }
@@ -198,12 +216,11 @@ h3 { line-height: var(--lh-snug); }
 
 @media (max-width: 720px) {
   :root {
-    --s-6: clamp(2.6rem, 6vh, 3.6rem);
-    --s-7: clamp(3.5rem, 9vh, 5rem);
+    --s-6: clamp(2.2rem, 5vh, 3rem);
+    --s-7: clamp(2.8rem, 6vh, 4rem);
     --measure: 100%;
     --measure-tight: 100%;
   }
-  .chapter { min-height: auto; }
   /* Text occupies far more of a narrow viewport, so the field is pushed
      further back rather than lighter. */
   :root { --veil: 0.5; }

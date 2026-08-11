@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.arshraj.portfolio.github.GitHubClient;
+import com.arshraj.portfolio.github.GitHubGraphQl;
 import com.arshraj.portfolio.github.GitHubProperties;
 import com.arshraj.portfolio.support.PostgresIntegrationTest;
 import java.time.Instant;
@@ -113,6 +114,20 @@ class RouteRegistrationIT {
                   false,
                   false));
         }
+
+        /**
+         * Overridden even though the inherited version already returns null
+         * without a token.
+         *
+         * The test profile pins the token empty, so this is belt and braces —
+         * but the inherited behaviour is "make a network call if a token
+         * exists", and a guarantee that depends on a YAML file two directories
+         * away is not one this test should rely on.
+         */
+        @Override
+        public GitHubGraphQl.Calendar fetchContributionCalendar() {
+          return null;
+        }
       };
     }
   }
@@ -168,7 +183,10 @@ class RouteRegistrationIT {
         .andExpect(jsonPath("$.fetchedAt").exists())
         .andExpect(jsonPath("$.repositories[0].name").value("vakil-connect"))
         .andExpect(jsonPath("$.repositories[0].stars").value(3))
-        .andExpect(jsonPath("$.languages[0].name").value("Java"));
+        .andExpect(jsonPath("$.languages[0].name").value("Java"))
+        // No token in this context, so the calendar is absent — but the reason
+        // is always reported, never left for the UI to guess.
+        .andExpect(jsonPath("$.contributionsStatus").value("NO_TOKEN"));
   }
 
   @Test
@@ -183,8 +201,11 @@ class RouteRegistrationIT {
     assertThat(body.toLowerCase()).doesNotContain("authorization");
     assertThat(body).doesNotContain("followers");
     assertThat(body).doesNotContain("following");
-    // Contributions are absent rather than invented.
-    assertThat(body).doesNotContain("contributions");
+    // Contributions used to be asserted ABSENT here. They are now real, from
+    // the authenticated GraphQL API — but this context has no token, so the
+    // field must be omitted rather than zeroed. Null means "not retrieved";
+    // zeros would claim a year of silence.
+    assertThat(body).doesNotContain("\"contributions\"");
   }
 
   @Test

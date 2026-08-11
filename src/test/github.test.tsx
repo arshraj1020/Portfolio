@@ -49,6 +49,33 @@ const SNAPSHOT = {
     { name: 'Java', repoCount: 2, share: 67 },
     { name: 'Python', repoCount: 1, share: 33 },
   ],
+  contributionsStatus: 'OK' as const,
+  contributions: {
+    totalContributions: 9,
+    currentStreak: 3,
+    longestStreak: 12,
+    activeDays: 3,
+    days: [
+      { date: '2026-08-06', count: 2, level: 1 },
+      { date: '2026-08-07', count: 3, level: 3 },
+      { date: '2026-08-08', count: 4, level: 4 },
+      { date: '2026-08-09', count: 0, level: 0 },
+    ],
+  },
+};
+
+/** The same snapshot from a backend with no GitHub token configured. */
+const SNAPSHOT_NO_TOKEN = {
+  ...SNAPSHOT,
+  contributions: null,
+  contributionsStatus: 'NO_TOKEN' as const,
+};
+
+/** A backend WITH a token that GitHub rejected. Repos still load. */
+const SNAPSHOT_AUTH_FAILED = {
+  ...SNAPSHOT,
+  contributions: null,
+  contributionsStatus: 'AUTH_FAILED' as const,
 };
 
 function useApiMode() {
@@ -301,14 +328,127 @@ describe('failure handling', () => {
 });
 
 describe('contribution graph', () => {
-  it('states why it has no data instead of drawing a convincing year', async () => {
+  /**
+   * The value shown beside a given label.
+   *
+   * Scoped rather than looked up by bare number, because two stats legitimately
+   * share a value here — a 3-day current streak alongside 3 active days. A
+   * `getByText('3')` would be ambiguous, and making the fixture avoid the
+   * collision would be testing a coincidence instead of the UI.
+   */
+  const statValue = (label: RegExp) =>
+    screen.getByText(label).parentElement?.querySelector('.gh__statv')?.textContent;
+
+  it('renders the real calendar, streaks and totals from the backend', async () => {
+    useApiMode();
+    fetchMock.mockImplementation(() => Promise.resolve(json(SNAPSHOT)));
+
+    render(<GitHub />);
+
+    await screen.findByText(/contributions in the past year/i);
+    expect(statValue(/contributions in the past year/i)).toBe('9');
+    expect(statValue(/days current streak/i)).toBe('3');
+    expect(statValue(/days longest streak/i)).toBe('12');
+  });
+
+  it('counts active days from the same array the grid renders', async () => {
+    useApiMode();
+    fetchMock.mockImplementation(() => Promise.resolve(json(SNAPSHOT)));
+
+    render(<GitHub />);
+
+    // Computed by the backend from the same array the grid renders, so the
+    // figure beside the graph cannot drift from the graph.
+    await screen.findByText('active days');
+    expect(statValue(/active days/i)).toBe('3');
+  });
+
+  it('renders one cell per real day, with GitHub own intensity levels', async () => {
+    useApiMode();
+    fetchMock.mockImplementation(() => Promise.resolve(json(SNAPSHOT)));
+
+    const { container } = render(<GitHub />);
+    await screen.findByText('active days');
+
+    // Four real days plus weekday padding, all inside the grid.
+    const cells = container.querySelectorAll('.contrib__grid .contrib__cell');
+    expect(cells.length).toBeGreaterThanOrEqual(4);
+
+    // Each real day carries a human-readable title, so hovering a square says
+    // what it means without any tooltip state.
+    expect(container.querySelector('[title="4 contributions on Aug 8, 2026"]')).toBeTruthy();
+    expect(container.querySelector('[title="0 contributions on Aug 9, 2026"]')).toBeTruthy();
+  });
+
+  it('labels the grid with the real total for screen readers', async () => {
+    useApiMode();
+    fetchMock.mockImplementation(() => Promise.resolve(json(SNAPSHOT)));
+
     render(<GitHub />);
 
     expect(
-      await screen.findByText(/publishes no rest endpoint for contribution activity/i)
+      await screen.findByRole('img', { name: /9 github contributions in the past year/i })
     ).toBeInTheDocument();
+  });
+
+  it('says why it has no data instead of drawing a convincing year', async () => {
+    useApiMode();
+    fetchMock.mockImplementation(() => Promise.resolve(json(SNAPSHOT_NO_TOKEN)));
+
+    render(<GitHub />);
+
+    // GraphQL is authenticated-only, so a backend with no token gets
+    // everything else and an honest gap here.
+    expect(await screen.findByText(/no token configured/i)).toBeInTheDocument();
     expect(
       screen.getByRole('img', { name: /contribution activity unavailable/i })
     ).toBeInTheDocument();
+  });
+
+  it('names a REJECTED token differently from a missing one', async () => {
+    useApiMode();
+    fetchMock.mockImplementation(() => Promise.resolve(json(SNAPSHOT_AUTH_FAILED)));
+
+    render(<GitHub />);
+
+    // The bug this fixes: one generic sentence covered every cause and named
+    // the wrong one, telling a reader with a working token to configure a
+    // token. Each cause now says something true.
+    expect(await screen.findByText(/github rejected the configured token/i)).toBeInTheDocument();
+    expect(screen.queryByText(/no token configured/i)).not.toBeInTheDocument();
+  });
+
+  it('keeps the repositories when only the calendar failed', async () => {
+    useApiMode();
+    fetchMock.mockImplementation(() => Promise.resolve(json(SNAPSHOT_AUTH_FAILED)));
+
+    render(<GitHub />);
+
+    // A GraphQL failure used to 503 the whole endpoint, so the REST data that
+    // had already loaded disappeared with it. One optional call failing must
+    // cost exactly the part that depends on it.
+    expect(await screen.findByText('a-repo-only-the-api-knows')).toBeInTheDocument();
+    expect(screen.getByText('public repositories')).toBeInTheDocument();
+  });
+
+  it('shows no streak numbers at all when the calendar is unavailable', async () => {
+    useApiMode();
+    fetchMock.mockImplementation(() => Promise.resolve(json(SNAPSHOT_NO_TOKEN)));
+
+    render(<GitHub />);
+    await screen.findByText(/authenticated graphql api/i);
+
+    // Null is "not retrieved", never "zero". Rendering 0-day streaks would be
+    // a confident claim about a year of silence that nobody made.
+    expect(screen.queryByText(/current streak/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/longest streak/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/contributions in the past year/i)).not.toBeInTheDocument();
+  });
+
+  it('is absent in demo mode rather than fabricated', async () => {
+    const snapshot = await fetchGitHubSnapshot();
+
+    expect(snapshot.contributions).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

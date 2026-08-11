@@ -1,6 +1,6 @@
 # Portfolio 2.0 — Handoff Brief
 
-**As of:** end of Phase 13 · repo `github.com/arshraj1020/Portfolio`
+**As of:** end of Phase 15 · repo `github.com/arshraj1020/Portfolio`
 
 A self-contained snapshot, written to be pasted into another assistant for a
 second opinion without needing repository access.
@@ -213,6 +213,102 @@ Java, so any JVM host takes them, and no provider is named. Runbook in
 
 ---
 
+## 3.7 What changed in Phase 14 — real contribution graph and streaks
+
+The one thing GitHub does not publish over REST now comes from its
+authenticated **GraphQL** API, via the backend.
+
+**Backend added:** `GitHubGraphQl` (query + response shapes),
+`ContributionCalendar` (pure streak arithmetic), `ContributionCalendarTest`.
+**Backend changed:** `GitHubClient` (a POST path + `fetchContributionCalendar`),
+`GitHubService`, `GitHubDto` (+`contributions`), `application-test.yml`.
+**Frontend changed:** `ContribGrid` (real dates, levels, per-day titles),
+`GitHub.tsx` (+4 streak stats), types, demo builder, tests.
+
+**No new dependencies.** GraphQL is one POST through the RestClient that
+already existed — no GraphQL client library, no second HTTP stack, no second
+GitHub client.
+
+### The cost, stated plainly
+
+GraphQL is authenticated-only, so `GITHUB_TOKEN` moved from "optional and
+arguably unnecessary" to "optional, but it decides whether the graph appears":
+
+| | No token | Token |
+|---|---|---|
+| Repositories, languages, counts | ✅ REST | ✅ |
+| Calendar, streaks, totals | ❌ honest "unavailable" | ✅ |
+
+`/api/github` never fails for a missing token — the client does not even make
+the request, and `contributions` comes back **null**. Null is rendered as
+unavailable, never as an empty grid with zero streaks: that would be a
+different and untrue claim.
+
+### Five tests were reversed, not deleted
+
+`GitHubControllerTest.omitsTheContributionGraphRatherThanInventingOne`,
+`RouteRegistrationIT`'s `doesNotContain("contributions")`, and the frontend's
+"publishes no REST endpoint" assertions all encoded the *old* decision. The
+guarantee changed; the vigilance did not. Each now asserts the real calendar is
+served **and** that it is omitted rather than zeroed when unavailable.
+
+### Two traps this phase had to handle
+
+1. **GraphQL answers HTTP 200 on failure**, putting the problem in `errors`. A
+   caller checking only the status reads `data: null` as "this user has no
+   contributions" — silent and plausible. Only the error *type* is read;
+   messages can echo back account detail and scope names.
+2. **A developer with `GITHUB_TOKEN` exported** would have had the integration
+   tests make real authenticated calls to github.com. `application-test.yml`
+   now pins the token empty for the whole suite — the same class of bug as the
+   `.env.local` that silently flipped the frontend suite into API mode.
+
+A rejected token gets its own code, `GITHUB_AUTH_FAILED`, so an expired
+credential is not mistaken for a network fault.
+
+---
+
+## 3.8 What changed in Phase 15 — polish, and the gap nobody could see
+
+### Two real defects, both invisible to the test suite
+
+**1. A whole viewport of enforced emptiness between every section.**
+`.chapter` carried `min-height: 100vh` and `justify-content: center`, so a
+600px chapter on a 1300px screen became 1300px tall with ~350px of dead space
+above and below — before its own `--s-7` padding was added on top. That is the
+band above the GitHub section in the screenshots: not a margin anywhere, but a
+layout rule. Height is now content-driven; the hero and contact, the only two
+chapters that genuinely want a full screen, already declared `min-height: 100vh`
+themselves. `--s-7` went from `clamp(5rem, 13vh, 9rem)` to
+`clamp(3.5rem, 7.5vh, 6.5rem)`, so two chapters' padding is ~13rem at most
+instead of 18rem.
+
+Caught while making the change: `.contact` relied on the inherited
+`justify-content`, and would have gone top-aligned inside its 100vh box. It now
+declares its own.
+
+**2. A GraphQL failure returned 503 for the entire endpoint.** Repositories,
+languages and counts vanished because a separate, optional call had failed —
+with the REST data already fetched. Now caught in the service, and the cause is
+reported as `contributionsStatus`: `OK` / `NO_TOKEN` / `AUTH_FAILED` /
+`RATE_LIMITED` / `UNAVAILABLE`. `contributions: null` answered "is there a
+calendar?" and nothing else, which is how the UI came to tell a reader with a
+working token that a token was needed. Each status now has its own accurate
+sentence. A degraded snapshot caches for one minute, not fifteen.
+
+`activeDays` moved from the browser into the DTO, so the figure beside the
+graph is computed from the same array the graph renders.
+
+### Cleanup
+
+Deleted from disk: `.DS_Store`, `backend/test.log`, `backend/project-it.log`
+(652 KB, already untracked). Ignored, not deleted: five coursework PDFs/DOCX in
+the repository root — your files, and the same `git add -A` accident that
+committed the logs. The test fixture token was reshaped from `ghp_`+36 chars,
+which is GitHub's real PAT format and trips secret scanning on a public repo.
+
+---
+
 ## 4. API contracts in use
 
 Only endpoints that actually exist. Nothing speculative.
@@ -223,7 +319,7 @@ Only endpoints that actually exist. Nothing speculative.
 | `GET /api/engineering` | Engineering log | `EngineeringEntry[]` |
 | `GET /api/architecture/{projectId}` | Architecture viewer | `ArchitectureProject` |
 | `GET /api/recruiter` | Recruiter mode | `RecruiterSummary` |
-| `GET /api/github` | GitHub chapter | `GitHubSnapshot` |
+| `GET /api/github` | GitHub chapter | `GitHubSnapshot` (incl. `contributions`) |
 
 `GET /api/projects/{id}`, `GET /api/engineering/{id}`, `?category=` and
 `/api/health` are implemented in the client but not yet consumed by a

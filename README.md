@@ -54,7 +54,7 @@ removes every development default so a missing value stops startup.
 | `PORTFOLIO_DB_PASSWORD` | **yes** | |
 | `PORTFOLIO_FRONTEND_URL` | **yes** | Comma-separated origins for CORS. No wildcard. |
 | `GITHUB_USERNAME` | **yes** | Not a secret. |
-| `GITHUB_TOKEN` | no | Optional. Raises GitHub's limit from 60/hr to 5000/hr. |
+| `GITHUB_TOKEN` | no | Without it: repos and languages. With it: **also the contribution graph and streaks**, which exist only in GitHub's authenticated GraphQL API. |
 
 There is deliberately **no `VITE_GITHUB_TOKEN`**. GitHub is called only by the
 backend; a token in a `VITE_` variable ships inside the JavaScript bundle and
@@ -113,7 +113,7 @@ All read-only, all public, all returning one error envelope.
 | `GET /api/engineering` · `/{entryId}` | Engineering log (`?category=` filter) |
 | `GET /api/architecture/{projectId}` | Architecture document |
 | `GET /api/recruiter` | Derived one-page summary |
-| `GET /api/github` | Live GitHub snapshot, cached 15 minutes |
+| `GET /api/github` | Live GitHub snapshot + contribution calendar and streaks, cached 15 minutes |
 
 ```json
 { "error": "GITHUB_UNAVAILABLE", "message": "GitHub could not be reached",

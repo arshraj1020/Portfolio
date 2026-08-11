@@ -1,6 +1,7 @@
 package com.arshraj.portfolio.github;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -57,7 +58,17 @@ public class GitHubService {
     }
 
     GitHubDto fresh = load();
-    cache.set(new Cached(fresh, now.plus(properties.cacheTtl())));
+
+    // A degraded snapshot is cached for a MINUTE, not fifteen. Otherwise
+    // fixing a token means waiting a quarter of an hour to find out whether it
+    // worked, which is long enough that people conclude the fix failed.
+    Duration ttl =
+        fresh.contributionsStatus() == ContributionStatus.OK
+                || fresh.contributionsStatus() == ContributionStatus.NO_TOKEN
+            ? properties.cacheTtl()
+            : Duration.ofMinutes(1);
+
+    cache.set(new Cached(fresh, now.plus(ttl)));
     return fresh;
   }
 
@@ -71,6 +82,7 @@ public class GitHubService {
 
     GitHubClient.GitHubUser user = client.fetchUser();
     List<GitHubClient.GitHubRepo> repos = client.fetchRepositories();
+    Contributions contributions = loadContributions();
 
     List<GitHubClient.GitHubRepo> visible =
         repos.stream()
@@ -101,7 +113,61 @@ public class GitHubService {
                         r.forksCount(),
                         r.updatedAt()))
             .toList(),
-        languageBreakdown(visible));
+        languageBreakdown(visible),
+        contributions.value(),
+        contributions.status());
+  }
+
+  private record Contributions(GitHubDto.Contributions value, ContributionStatus status) {}
+
+  /**
+   * The calendar, or the reason there isn't one.
+   *
+   * THE BUG THIS FIXES
+   *
+   * The GraphQL failure used to propagate straight out of load(), so an expired
+   * token or a GitHub blip returned 503 for the WHOLE endpoint — repositories,
+   * languages and counts all disappeared because a separate, optional call had
+   * failed. The REST data was sitting right there, already fetched.
+   *
+   * A third party's failure now costs exactly the part that depends on it.
+   */
+  private Contributions loadContributions() {
+    GitHubGraphQl.Calendar calendar;
+    try {
+      calendar = client.fetchContributionCalendar();
+    } catch (GitHubUnavailableException e) {
+      ContributionStatus status =
+          switch (e.getCode()) {
+            case "GITHUB_AUTH_FAILED" -> ContributionStatus.AUTH_FAILED;
+            case "GITHUB_RATE_LIMITED" -> ContributionStatus.RATE_LIMITED;
+            default -> ContributionStatus.UNAVAILABLE;
+          };
+      log.warn("Contribution calendar unavailable: {}", status);
+      return new Contributions(null, status);
+    }
+
+    // Null means the client did not even try, because no token is configured.
+    if (calendar == null) {
+      return new Contributions(null, ContributionStatus.NO_TOKEN);
+    }
+
+    List<GitHubDto.ContributionDay> days = ContributionCalendar.flatten(calendar);
+    if (days.isEmpty()) {
+      // A real account with no activity still returns 365 zero-count days, so
+      // an empty list means the payload was not what we asked for.
+      log.warn("GitHub returned a contribution calendar with no days");
+      return new Contributions(null, ContributionStatus.UNAVAILABLE);
+    }
+
+    return new Contributions(
+        new GitHubDto.Contributions(
+            ContributionCalendar.total(days),
+            ContributionCalendar.currentStreak(days),
+            ContributionCalendar.longestStreak(days),
+            ContributionCalendar.activeDays(days),
+            days),
+        ContributionStatus.OK);
   }
 
   /**

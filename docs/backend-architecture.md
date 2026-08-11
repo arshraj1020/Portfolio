@@ -66,7 +66,7 @@ ceremony.
 | `GET` | `/api/engineering/{entryId}` | 404 `ENTRY_NOT_FOUND` |
 | `GET` | `/api/architecture/{projectId}` | 404 `ARCHITECTURE_NOT_FOUND` |
 | `GET` | `/api/recruiter` | Derived summary |
-| `GET` | `/api/github` | Live GitHub snapshot, cached 15 min |
+| `GET` | `/api/github` | Live snapshot + contribution calendar, cached 15 min |
 
 All read-only, all public. **No authentication**, because none of these
 endpoints has anything to protect. Adding a login to a public portfolio to
@@ -149,11 +149,79 @@ than the occasional extra call.
 fresh timestamp is exactly the kind of confident-but-wrong display this
 portfolio is built to avoid.
 
+### The contribution calendar (GraphQL)
+
+The calendar is the one thing GitHub does **not** publish over REST. It exists
+in exactly two places: the authenticated GraphQL API, and the profile page
+HTML. Scraping was never an option, so it was previously absent and honestly
+labelled as such. It now comes from GraphQL:
+
+```
+POST https://api.github.com/graphql   (Authorization: Bearer …)
+  user(login:) → contributionsCollection → contributionCalendar
+```
+
+One query returns the whole year **and** everything needed for both streaks —
+no second call, no pagination. With no `from`/`to` GitHub returns its own "past
+year" window, the same one the profile page shows; supplying dates ourselves
+would risk disagreeing with github.com by a day at either end.
+
+**GraphQL is authenticated-only.** That makes the calendar the first part of
+this integration a credential is genuinely required for, so it degrades on its
+own: with no token the client does not even make the request, `contributions`
+comes back **null**, and the REST-backed repositories and languages are
+unaffected. Null renders as "unavailable" — never as an empty grid with zero
+streaks, which would be a different and untrue claim.
+
+**A GraphQL failure costs only the calendar.** It used to propagate out of the
+service and return 503 for the whole endpoint — repositories, languages and
+counts all disappeared because a separate, optional call had failed, with the
+REST data already fetched and sitting in memory. The service now catches it and
+reports `contributionsStatus`:
+
+| Status | Meaning |
+|---|---|
+| `OK` | Calendar present. |
+| `NO_TOKEN` | No token configured; nothing was sent. |
+| `AUTH_FAILED` | A token IS configured and GitHub rejected it. |
+| `RATE_LIMITED` | GraphQL limit exhausted. Transient. |
+| `UNAVAILABLE` | Unreachable, timed out, or an unusable payload. Transient. |
+
+`contributions: null` answered "is there a calendar?" and nothing else, so five
+different situations collapsed into one null and the UI had to guess — which is
+how the section came to tell a reader with a working token that a token was
+needed. A degraded snapshot is also cached for one minute rather than fifteen,
+so fixing a token does not mean waiting a quarter of an hour to find out
+whether it worked.
+
+Two failure modes are specific to GraphQL:
+
+* it answers **HTTP 200 on failure**, putting the problem in `errors`. A caller
+  checking only the status reads `data: null` as "no contributions" — a silent,
+  plausible lie. Only the error *type* is used; messages can echo back account
+  detail and scope names.
+* a **401** means the token is bad, expired or revoked. That gets its own code,
+  `GITHUB_AUTH_FAILED`, rather than the generic outage code, so a configuration
+  problem is not mistaken for a network fault.
+
+Streak arithmetic lives in `ContributionCalendar` as pure functions — no clock,
+no HTTP — because it has more edge cases than the rest of the integration
+combined. Dates stay strings until the last moment: GitHub reports days in the
+account's timezone, and converting through the server's zone would shift day
+boundaries and silently change both numbers.
+
+**The current-streak rule: an empty today does not break it.** The day is not
+over. A strict reading reports zero every morning until the first push, which
+reads as broken rather than as accurate. Two empty days is a real break.
+
+`level` is GitHub's own 0-4 quartile, kept rather than re-derived from the
+count: the thresholds are relative to the account's busiest day, so recomputing
+them would produce a grid that disagrees with github.com.
+
 ### What is deliberately absent
 
 | Not shown | Why |
 |---|---|
-| Contribution heatmap | GitHub publishes **no public REST endpoint** for it. It exists only in the authenticated GraphQL API and in profile HTML. Scraping and undocumented endpoints are both out of scope, so the grid states that it has no data. |
 | Followers / following | Vanity metrics. They previously occupied two of the three headline statistics on the section. |
 | Byte-accurate language shares | Would need `GET /repos/{owner}/{repo}/languages` **per repository**, multiplying the request count by the size of the account. The API returns a count of repositories by *primary* language instead, and the UI says so in as many words. |
 | Private repositories | Filtered out in the service, not merely absent because no token is configured — so adding a token can never start publishing private work. |
@@ -243,6 +311,7 @@ TypeScript optional-property contract.
 | `ArchitectureControllerTest` | `@WebMvcTest` | nothing |
 | `GitHubControllerTest` | `@WebMvcTest` | nothing |
 | `GitHubClientTest` | plain JUnit + `MockRestServiceServer` | nothing |
+| `ContributionCalendarTest` | plain JUnit, pure functions | nothing |
 | `GitHubServiceTest` | plain JUnit + injected `Clock` | nothing |
 | `GitHubTokenSafetyTest` | plain JUnit + Logback `ListAppender` | nothing |
 | `ProjectApiIT` | `@SpringBootTest` | Docker |

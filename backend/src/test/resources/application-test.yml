@@ -13,3 +13,16 @@
 # thing the tests override is WHICH database to point at.
 portfolio:
   frontend-origins: http://localhost:5173
+
+  github:
+    # The GitHub token is pinned empty for every test.
+    #
+    # Not tidiness. GraphQL is authenticated-only, so a developer with
+    # GITHUB_TOKEN exported in their shell would otherwise have the integration
+    # tests make real authenticated calls to github.com — slow, rate-limited,
+    # and dependent on someone's personal credential for a green build. Same
+    # class of bug as the .env.local that silently flipped the whole frontend
+    # suite into API mode.
+    #
+    # Tests that need a token supply one explicitly in their own fixture.
+    token: ""

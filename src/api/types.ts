@@ -163,11 +163,14 @@ export interface GitHubProfile {
  * things: `GitHubProfile` is the local, hand-maintained description of which
  * repositories are worth showing, and this is whatever GitHub says right now.
  *
- * Absent by design, and not because it was forgotten:
- *  - followers / following — vanity metrics; they say nothing about engineering.
- *  - the contribution graph — GitHub publishes NO REST endpoint for it. It
- *    exists only in the authenticated GraphQL API and in profile HTML, and
- *    this project scrapes neither. Missing is the honest state.
+ * followers / following are absent by design — vanity metrics that say nothing
+ * about engineering.
+ *
+ * `contributions` was absent for the same honest reason the UI used to state:
+ * GitHub publishes no REST endpoint for the calendar. It now comes from the
+ * authenticated GraphQL API, fetched by the backend. It stays NULLABLE because
+ * GraphQL requires a token, so a deployment without one still gets everything
+ * else. Null means "not retrieved" — never "no activity".
  */
 export interface GitHubSnapshotRepo {
   name: string;
@@ -190,6 +193,40 @@ export interface GitHubSnapshotLanguage {
   share: number;
 }
 
+/** One day of GitHub's contribution calendar. */
+export interface ContributionDay {
+  /** Plain ISO date (yyyy-MM-dd) in the account's timezone, not a timestamp. */
+  date: string;
+  count: number;
+  /** GitHub's own 0-4 intensity. Not derived from `count`. */
+  level: number;
+}
+
+export interface Contributions {
+  totalContributions: number;
+  currentStreak: number;
+  longestStreak: number;
+  /** Days with at least one contribution. Computed by the backend from `days`. */
+  activeDays: number;
+  /** Every day in GitHub's "past year" window, oldest first, gaps included. */
+  days: ContributionDay[];
+}
+
+/**
+ * Why the calendar is or is not present.
+ *
+ * `contributions: null` answered "is there a calendar?" and nothing else, so
+ * the UI had to guess the cause — which is how the section came to tell a
+ * reader with a working token that a token was needed. The cause now travels
+ * with the answer.
+ */
+export type ContributionStatus =
+  | 'OK'
+  | 'NO_TOKEN'
+  | 'AUTH_FAILED'
+  | 'RATE_LIMITED'
+  | 'UNAVAILABLE';
+
 export interface GitHubSnapshot {
   username: string;
   profileUrl: string;
@@ -198,6 +235,13 @@ export interface GitHubSnapshot {
   fetchedAt: string | null;
   repositories: GitHubSnapshotRepo[];
   languages: GitHubSnapshotLanguage[];
+  /**
+   * Null when the backend has no GitHub token (GraphQL is authenticated-only)
+   * or in demo mode. Null is "unavailable", not "zero".
+   */
+  contributions: Contributions | null;
+  /** Always present. Says which kind of "unavailable" a null actually is. */
+  contributionsStatus: ContributionStatus;
 }
 
 /** Category filters for the engineering journal (Phase 9 UI). */

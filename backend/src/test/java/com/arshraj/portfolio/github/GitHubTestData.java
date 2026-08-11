@@ -5,7 +5,19 @@ import java.time.Duration;
 /** Fixtures shared by the GitHub tests. Bodies are trimmed GitHub REST payloads. */
 final class GitHubTestData {
 
-  static final String TOKEN = "ghp_ThisIsAFakeTokenForTestsOnly000000000";
+  /**
+   * A fixture token, deliberately NOT shaped like a real one.
+   *
+   * It used to be `ghp_` + 36 characters — which is exactly GitHub's own
+   * personal-access-token format. Nothing was ever leaked, but a string in that
+   * shape trips GitHub secret scanning and push protection, so a public repo
+   * gets flagged for a value that was never a credential. The hyphen makes it
+   * unmistakably synthetic.
+   *
+   * The `doesNotContain("ghp_")` assertions elsewhere are kept: they guard
+   * against a REAL token appearing, which is a different thing from this.
+   */
+  static final String TOKEN = "ghp-NOT-A-REAL-TOKEN-test-fixture-000000";
 
   private GitHubTestData() {}
 
@@ -29,6 +41,36 @@ final class GitHubTestData {
         "public_repos": 15,
         "followers": 2,
         "following": 3
+      }
+      """;
+
+  /** A two-week calendar as GitHub's GraphQL API returns it. Totals 9. */
+  static final String CALENDAR_JSON =
+      """
+      {
+        "data": {
+          "user": {
+            "contributionsCollection": {
+              "contributionCalendar": {
+                "totalContributions": 9,
+                "weeks": [
+                  {
+                    "contributionDays": [
+                      { "date": "2026-08-03", "contributionCount": 0, "contributionLevel": "NONE" },
+                      { "date": "2026-08-04", "contributionCount": 2, "contributionLevel": "FIRST_QUARTILE" }
+                    ]
+                  },
+                  {
+                    "contributionDays": [
+                      { "date": "2026-08-05", "contributionCount": 3, "contributionLevel": "THIRD_QUARTILE" },
+                      { "date": "2026-08-06", "contributionCount": 4, "contributionLevel": "FOURTH_QUARTILE" }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
       }
       """;
 

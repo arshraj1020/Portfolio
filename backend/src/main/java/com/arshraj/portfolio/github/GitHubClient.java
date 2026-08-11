@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
@@ -54,6 +55,78 @@ public class GitHubClient {
     return repos == null ? List.of() : List.of(repos);
   }
 
+  /**
+   * POST /graphql — the contribution calendar.
+   *
+   * Returns null when no token is configured. GraphQL is authenticated-only, so
+   * calling it without one buys a guaranteed 401; refusing to make the request
+   * is both faster and more honest than discovering that from GitHub.
+   *
+   * The REST calls above still work without a token, which is the whole point:
+   * a missing credential costs the calendar, not the section.
+   */
+  public GitHubGraphQl.Calendar fetchContributionCalendar() {
+    if (!properties.hasToken()) {
+      log.info("No GitHub token configured — contribution calendar unavailable (GraphQL requires auth)");
+      return null;
+    }
+
+    GitHubGraphQl.Response response =
+        post("/graphql", GitHubGraphQl.Request.forUser(properties.username()),
+            GitHubGraphQl.Response.class);
+
+    if (response == null) {
+      throw new GitHubUnavailableException(
+          "GITHUB_UNAVAILABLE", "GitHub returned an unusable response");
+    }
+
+    // GraphQL answers HTTP 200 on failure and puts the problem in `errors`.
+    // Only the error TYPE is used; the message can echo back account detail and
+    // is not ours to forward.
+    if (response.hasErrors()) {
+      String type = response.firstErrorType();
+      log.warn("GitHub GraphQL returned an error of type {}", type);
+      if ("NOT_FOUND".equals(type)) {
+        throw new GitHubUnavailableException("GITHUB_USER_NOT_FOUND", "No such GitHub user");
+      }
+      if ("RATE_LIMITED".equals(type)) {
+        throw new GitHubUnavailableException(
+            "GITHUB_RATE_LIMITED", "GitHub rate limit reached, try again shortly");
+      }
+      throw new GitHubUnavailableException(
+          "GITHUB_UNAVAILABLE", "GitHub is not responding normally");
+    }
+
+    return response.calendar();
+  }
+
+  private <T> T post(String path, Object body, Class<T> type) {
+    try {
+      return rest
+          .post()
+          .uri(path)
+          .contentType(MediaType.APPLICATION_JSON)
+          .body(body)
+          .exchange(
+              (request, response) -> {
+                HttpStatusCode status = response.getStatusCode();
+                if (status.is2xxSuccessful()) {
+                  return response.bodyTo(type);
+                }
+                throw translate(status, response.getHeaders());
+              });
+    } catch (GitHubUnavailableException e) {
+      throw e;
+    } catch (ResourceAccessException e) {
+      log.warn("GitHub GraphQL request failed at the transport layer: {}", e.getMessage());
+      throw new GitHubUnavailableException("GITHUB_UNAVAILABLE", "GitHub could not be reached", e);
+    } catch (RuntimeException e) {
+      log.warn("GitHub GraphQL returned an unusable response: {}", e.getClass().getSimpleName());
+      throw new GitHubUnavailableException(
+          "GITHUB_UNAVAILABLE", "GitHub returned an unusable response", e);
+    }
+  }
+
   private <T> T get(String path, Class<T> type) {
     try {
       return rest
@@ -91,6 +164,14 @@ public class GitHubClient {
   private GitHubUnavailableException translate(HttpStatusCode status, HttpHeaders headers) {
     if (status.value() == 404) {
       return new GitHubUnavailableException("GITHUB_USER_NOT_FOUND", "No such GitHub user");
+    }
+    // Only GraphQL can produce this, and only for a bad, expired or revoked
+    // token. Its own code, so the log names the cause instead of leaving
+    // someone hunting a network fault that isn't there.
+    if (status.value() == 401) {
+      log.warn("GitHub rejected the configured token");
+      return new GitHubUnavailableException(
+          "GITHUB_AUTH_FAILED", "GitHub rejected the configured credentials");
     }
     // GitHub signals an exhausted limit with 403 or 429 AND a zero remaining
     // count; a plain 403 means something else (blocked, token revoked).

@@ -1,4 +1,15 @@
-.contact { min-height: 100vh; align-items: center; text-align: center; position: relative; }
+/* `justify-content` is declared here rather than inherited. It used to come
+   from the global `.chapter` rule, which also forced every OTHER chapter to
+   100vh; removing that would have left this closing screen top-aligned with a
+   viewport of space beneath it. The two chapters that want a full screen say
+   so themselves. */
+.contact {
+  min-height: 100vh;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  position: relative;
+}
 .contact__point {
   width: 6px; height: 6px; border-radius: 50%; background: var(--signal);
   box-shadow: 0 0 30px 6px var(--signal); margin-bottom: 3rem;

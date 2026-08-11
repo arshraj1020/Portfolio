@@ -88,16 +88,32 @@ naming the property.
 
 ### About `GITHUB_TOKEN`
 
-Optional, and leaving it unset is a defensible production choice. Every GitHub
-endpoint used is public, and the backend caches its snapshot for 15 minutes —
-at most one upstream call per window, against an unauthenticated limit of 60
-per hour. A token only raises the ceiling to 5000/hr, and not setting one
-removes a credential from the deployment entirely.
+Still optional, but it now decides how much of the GitHub section appears:
+
+| | Without a token | With a token |
+|---|---|---|
+| Repositories, languages, counts | ✅ public REST | ✅ |
+| Contribution graph, streaks, totals | ❌ shown as unavailable | ✅ |
+
+The contribution calendar exists only in GitHub's **authenticated GraphQL API**.
+There is no REST endpoint for it, and the alternative — scraping the profile
+page — is not something this project does. So a deployment without a token gets
+an honest "unavailable" for the graph and everything else as normal; the
+endpoint never fails because of a missing credential.
+
+Rate limits are not a reason to set one. REST is 60/hr unauthenticated, GraphQL
+costs 1 point of 5000/hr, and the 15-minute cache means at most one call per
+window either way.
 
 If you do set one: a **fine-grained token with read-only access to public
-repositories**. Nothing more. It is sent only to GitHub, as an
-`Authorization: Bearer` header, and never appears in a response or a log line —
-`GitHubTokenSafetyTest` asserts both.
+repositories**. Nothing more — the contribution calendar needs no extra scope.
+It is sent only to GitHub, as an `Authorization: Bearer` header, and never
+appears in a response or a log line; `GitHubTokenSafetyTest` asserts both, and
+`GitHubServiceTest` additionally asserts the GraphQL query itself never reaches
+the browser.
+
+A rejected token reports `GITHUB_AUTH_FAILED` rather than a generic outage, so
+an expired credential does not send you hunting a network fault.
 
 ### Migrations
 

@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { FiArrowUpRight } from 'react-icons/fi';
 import Reveal from '../components/Reveal';
 import { fetchGitHubSnapshot, getProfile, useResource } from '../api';
-import type { GitHubSnapshot } from '../api';
+import type { ContributionStatus, GitHubSnapshot } from '../api';
 import { ErrorState, Loading } from '../components/DataState';
 import ContribGrid from '../components/ContribGrid';
 import './github.css';
@@ -19,10 +19,13 @@ import './github.css';
  *  - followers / following. Vanity metrics. They were previously rendered as
  *    two of the three headline statistics, which gave the most prominent
  *    position on the section to the least informative fact about the work.
- *  - a real contribution heatmap. GitHub publishes no REST endpoint for it;
- *    it exists only in the authenticated GraphQL API and in the profile HTML.
- *    This project uses neither, so the grid states plainly that it has no data
- *    rather than generating a convincing one.
+ *
+ * WHAT IS NOW HERE
+ *
+ * The contribution graph IS real. It comes from GitHub's authenticated
+ * GraphQL API via the backend — the only source that is neither scraping nor
+ * guesswork. When the backend has no token configured, GraphQL is unavailable
+ * and the grid says so instead of drawing a convincing year.
  *
  * The browser never talks to api.github.com. It talks to our backend, which is
  * the only place a token could live without being public.
@@ -41,6 +44,24 @@ const LANGUAGE_COLORS: Record<string, string> = {
 };
 const colorFor = (language: string | null) =>
   (language && LANGUAGE_COLORS[language]) || 'var(--line-strong)';
+
+/**
+ * Why the calendar is missing, said accurately.
+ *
+ * One generic sentence used to cover every cause, and it named the wrong one:
+ * it told a reader with a perfectly good token that a token was needed. The
+ * backend now reports which case it is, so each says something true.
+ */
+const CONTRIBUTION_NOTE: Record<Exclude<ContributionStatus, 'OK'>, string> = {
+  NO_TOKEN:
+    'Contribution activity comes from GitHub\u2019s authenticated GraphQL API. The backend has no token configured, so there is nothing to show here \u2014 rather than a year of squares that means nothing.',
+  AUTH_FAILED:
+    'GitHub rejected the configured token, so the contribution calendar could not be read. Everything else on this page came from the public API and is current.',
+  RATE_LIMITED:
+    'GitHub\u2019s rate limit is exhausted for now. The contribution calendar will return on its own shortly.',
+  UNAVAILABLE:
+    'GitHub could not be reached for the contribution calendar. Everything else on this page loaded normally.',
+};
 
 export default function GitHub() {
   const { state, reload } = useResource(fetchGitHubSnapshot, []);
@@ -81,7 +102,8 @@ export default function GitHub() {
 }
 
 function GitHubBody({ snapshot }: { snapshot: GitHubSnapshot }) {
-  const { publicRepos, fetchedAt, languages, repositories } = snapshot;
+  const { publicRepos, fetchedAt, languages, repositories, contributions } = snapshot;
+  const status = snapshot.contributionsStatus;
 
   return (
     <>
@@ -105,8 +127,38 @@ function GitHubBody({ snapshot }: { snapshot: GitHubSnapshot }) {
       </div>
 
       <Reveal delay={0.05}>
-        <ContribGrid weeks={null} />
+        <ContribGrid
+          contributions={contributions}
+          unavailableReason={
+            status === 'OK' ? undefined : CONTRIBUTION_NOTE[status]
+          }
+        />
       </Reveal>
+
+      {contributions && (
+        <div className="gh__streaks">
+          <Reveal className="gh__stat">
+            <span className="gh__statv">{contributions.totalContributions}</span>
+            <span className="coord">contributions in the past year</span>
+          </Reveal>
+          <Reveal className="gh__stat" delay={0.05}>
+            <span className="gh__statv">{contributions.currentStreak}</span>
+            <span className="coord">
+              day{contributions.currentStreak === 1 ? '' : 's'} current streak
+            </span>
+          </Reveal>
+          <Reveal className="gh__stat" delay={0.1}>
+            <span className="gh__statv">{contributions.longestStreak}</span>
+            <span className="coord">
+              day{contributions.longestStreak === 1 ? '' : 's'} longest streak
+            </span>
+          </Reveal>
+          <Reveal className="gh__stat" delay={0.15}>
+            <span className="gh__statv">{contributions.activeDays}</span>
+            <span className="coord">active days</span>
+          </Reveal>
+        </div>
+      )}
 
       <div className="gh__body">
         <div className="gh__langs">

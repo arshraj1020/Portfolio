@@ -27,6 +27,13 @@ export function buildDemoGitHubSnapshot(): GitHubSnapshot {
     publicRepos: null,
     fetchedAt: null,
     languages: [],
+    // Demo mode has no backend, and the calendar exists only behind an
+    // authenticated GraphQL call. Null renders as "unavailable"; a fabricated
+    // year of squares is exactly what this project removed in Phase 1.
+    contributions: null,
+    // Demo mode has no backend at all, so there is nothing to authenticate
+    // with — the same honest state as a backend without a token.
+    contributionsStatus: 'NO_TOKEN' as const,
     repositories: local.repos.map((repo) => ({
       name: repo.name,
       description: repo.desc,

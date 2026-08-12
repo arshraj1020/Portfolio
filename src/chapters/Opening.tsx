@@ -50,7 +50,7 @@ export default function Opening() {
         </motion.p>
 
         <motion.p className="opening__tag" {...rise(1.35)}>
-          I build backend systems, AI applications, and computer-vision pipelines.
+          {profile.tagline}
         </motion.p>
 
         <motion.div className="opening__actions" {...rise(1.5)}>

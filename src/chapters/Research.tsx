@@ -29,6 +29,11 @@ export default function Research() {
           demonstration into an instruction a robot can follow.
         </p>
       </Reveal>
+      <Reveal delay={0.125}>
+        <p className="research__where coord">
+          IIT Mandi · May – Jul 2026 · full role and outcomes in Experience
+        </p>
+      </Reveal>
 
       <div className="pipeline" role="list" aria-label="Robot imitation learning pipeline">
         {pipeline.map((stage, i) => (
@@ -49,22 +54,28 @@ export default function Research() {
         ))}
       </div>
 
+      {/* These two paragraphs used to restate the Experience bullets almost
+          word for word — the same work appeared three times on one page. Each
+          now answers a question the diagram and the Experience entry do not:
+          why the representation is hard, and why several architectures were
+          benchmarked rather than one chosen. */}
       <div className="research__threads">
         <Reveal className="thread">
-          <h3 className="thread__h">Robot imitation learning · IIT Mandi</h3>
+          <h3 className="thread__h">Why the representation is the hard part</h3>
           <p className="thread__p">
-            Detection, segmentation, and tracking of manipulation objects — cloth,
-            bottles, mops — in robot demonstration video, feeding trajectory
-            extraction and Pixel Variance Image pipelines that automate dataset
-            creation.
+            A robot cannot act on pixels. The pipeline exists to compress a
+            demonstration down to the part that carries the action — which object
+            moved, along what path — and Pixel Variance Images are one way of
+            holding that without keeping the whole video.
           </p>
         </Reveal>
         <Reveal delay={0.1} className="thread">
-          <h3 className="thread__h">Temporal action recognition</h3>
+          <h3 className="thread__h">Why benchmark instead of choosing</h3>
           <p className="thread__p">
-            Transformer- and CNN-based architectures — ViViT, VideoMAE, EfficientNet,
-            VGG — implemented and benchmarked in PyTorch and TensorFlow for temporal
-            action segmentation.
+            Transformer and CNN architectures make different bets about time.
+            Running ViViT, VideoMAE, EfficientNet and VGG against the same
+            segmentation task was the only way to find out which bet the data
+            actually rewarded.
           </p>
         </Reveal>
       </div>

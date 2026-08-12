@@ -16,11 +16,22 @@ export default function Overture() {
               I build systems that <em>hold up</em>, <em>see</em>, and <em>learn</em>.
             </h2>
           </Reveal>
+          {/* The hero states the positioning. This section's job is the part a
+              one-liner cannot carry: how the two halves of the work connect,
+              and what is being built now. It must not restate the tagline. */}
           <Reveal delay={0.1}>
             <p className="overture__body">
-              I’m Arsh — a final-year computer-science student working across backend
-              engineering, computer vision, and deep learning. My work runs from secure
-              Spring Boot services to robots that learn tasks by watching people.
+              I came to software through AI and machine learning, and stayed for the
+              part underneath it — schemas, authorization, migrations, the code that
+              has to be right when nobody is watching. Computer vision taught me to
+              distrust output I cannot trace; backend work is where that habit pays.
+            </p>
+          </Reveal>
+          <Reveal delay={0.125}>
+            <p className="overture__body overture__body--now">
+              Currently building VakilConnect, a Spring Boot and PostgreSQL platform
+              with role-based access and a Flyway-managed schema, and finishing a
+              B.Tech in CSE (AI &amp; ML) at VIT Bhopal.
             </p>
           </Reveal>
           <Reveal delay={0.15}>

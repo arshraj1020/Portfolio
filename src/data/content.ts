@@ -37,8 +37,20 @@ export const profile: Profile = {
     leetcode: 'https://leetcode.com/u/arshraj1020/',
     instagram: 'https://instagram.com/__arsh_raj',
   },
-  // Short line used under the assembled name.
-  tagline: 'I build backends that hold up, and models that see.',
+  /**
+   * THE positioning line. One sentence, one place.
+   *
+   * There were three competing versions of this: an unused `tagline` here, a
+   * hardcoded line in the hero, and a third in Recruiter Mode — so the first
+   * thing a reader learned about him depended on which door they came in
+   * through. The hero and Recruiter Mode both read this field now.
+   *
+   * It names the target role first and the differentiator second, because that
+   * is the actual story: backend engineering, arrived at through computer
+   * vision rather than instead of it.
+   */
+  tagline:
+    'Backend engineering in Java and Spring Boot, with a computer-vision research background.',
 };
 
 export const education: Education[] = [
@@ -208,46 +220,73 @@ export const projects: Project[] = [
   },
 ];
 
+/**
+ * The toolkit.
+ *
+ * ORDERED BY EVIDENCE. Within each group, tools that a project in this
+ * portfolio demonstrably uses come first; ones sourced only from the résumé
+ * follow. Nothing is deleted — but an interviewer who opens a repository
+ * should meet the strongest claims first, and should not find the site leading
+ * with something the code contradicts.
+ *
+ * FIVE ENTRIES HAVE NO SUPPORT IN THIS REPOSITORY, and four are contradicted
+ * by it. They are kept because they are on the résumé, and marked here so the
+ * discrepancy is visible rather than buried:
+ *
+ *   MySQL          - VakilConnect's README specifies PostgreSQL 16.
+ *   Docker         - that README lists "No Docker or CI" under Known Limitations.
+ *   CI/CD          - same, and this portfolio has no CI either.
+ *   Microservices  - every artefact here describes a modular monolith.
+ *   Swagger/OpenAPI- no springdoc dependency exists in the backend pom.
+ *
+ * Worth reconciling with the résumé before an interview; see the Phase 15
+ * report. Not silently removed, because that is the résumé's call, not the
+ * site's.
+ */
 export const skills: Skill[] = [
-  // Languages
+  // Languages — Java and Python both carry real projects; SQL is exercised by
+  // the Flyway schema and the trigram search in VakilConnect.
   { name: 'Java', does: 'carries the backend', group: 'Languages' },
   { name: 'Python', does: 'builds the models', group: 'Languages' },
-  { name: 'JavaScript', does: 'moves the interface', group: 'Languages' },
   { name: 'SQL', does: 'queries the truth', group: 'Languages' },
+  { name: 'JavaScript', does: 'moves the interface', group: 'Languages' },
 
-  // Backend
+  // Backend — the first four are demonstrated by VakilConnect and by this
+  // portfolio's own Spring Boot service. The last three are résumé-only.
   { name: 'Spring Boot', does: 'serves the logic', group: 'Backend' },
   { name: 'Spring Security', does: 'guards the routes', group: 'Backend' },
-  { name: 'REST APIs', does: 'defines the contract', group: 'Backend' },
   { name: 'JWT Auth', does: 'proves who you are', group: 'Backend' },
+  { name: 'REST APIs', does: 'defines the contract', group: 'Backend' },
   { name: 'JDBC', does: 'talks to the database', group: 'Backend' },
   { name: 'Swagger / OpenAPI', does: 'documents the surface', group: 'Backend' },
   { name: 'Microservices', does: 'splits the monolith', group: 'Backend' },
 
-  // Data
-  { name: 'MySQL', does: 'stores the state', group: 'Data' },
+  // Data — PostgreSQL first: it is the database both Spring Boot projects run.
   { name: 'PostgreSQL', does: 'holds the records', group: 'Data' },
+  { name: 'MySQL', does: 'stores the state', group: 'Data' },
 
-  // ML / AI
+  // ML / AI — all four appear in the disease-prediction or research work.
   { name: 'PyTorch', does: 'trains the networks', group: 'ML / AI' },
   { name: 'TensorFlow', does: 'serves the graphs', group: 'ML / AI' },
   { name: 'Scikit-learn', does: 'fits the models', group: 'ML / AI' },
   { name: 'XGBoost', does: 'boosts the signal', group: 'ML / AI' },
 
-  // Computer Vision
-  { name: 'OpenCV', does: 'reads the pixels', group: 'Computer Vision' },
+  // Computer Vision — YOLOv8 and OpenCV run in two projects; MediaPipe is
+  // résumé-sourced.
   { name: 'YOLOv8', does: 'finds the objects', group: 'Computer Vision' },
+  { name: 'OpenCV', does: 'reads the pixels', group: 'Computer Vision' },
   { name: 'MediaPipe', does: 'tracks the motion', group: 'Computer Vision' },
 
   // Frontend
   { name: 'React', does: 'constructs interfaces', group: 'Frontend' },
   { name: 'Streamlit', does: 'ships the demo', group: 'Frontend' },
 
-  // Tools
-  { name: 'Docker', does: 'makes it reproducible', group: 'Tools' },
+  // Tools — Git and Maven build this repository; Postman is résumé-sourced;
+  // Docker and CI/CD are contradicted by it (see the note above).
   { name: 'Git', does: 'connects the timelines', group: 'Tools' },
   { name: 'Maven', does: 'builds the project', group: 'Tools' },
   { name: 'Postman', does: 'probes the endpoints', group: 'Tools' },
+  { name: 'Docker', does: 'makes it reproducible', group: 'Tools' },
   { name: 'CI/CD', does: 'ships it repeatedly', group: 'Tools' },
 ];
 

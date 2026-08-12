@@ -66,3 +66,7 @@
 @media (max-width: 560px) {
   .pipe { padding: var(--s-3); }
 }
+
+/* Points at the Experience entry instead of repeating it. Sits directly under
+   the lead so the attribution is read with it, not as a separate block. */
+.research__where { margin-top: var(--s-2); color: var(--signal-dim); }

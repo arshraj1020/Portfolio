@@ -92,7 +92,9 @@ describe('recruiter mode', () => {
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(getProfile().name);
     expect(screen.getByText(getProfile().headline)).toBeInTheDocument();
-    expect(screen.getByText(/backend systems, AI applications/i)).toBeInTheDocument();
+    // Recruiter Mode must show the SAME positioning sentence as the hero, so
+    // this reads the canonical source rather than repeating the wording.
+    expect(screen.getByText(getProfile().tagline, { exact: false })).toBeInTheDocument();
   });
 
   it('replaces the portfolio rather than layering over it', async () => {

@@ -23,7 +23,10 @@ describe('hero', () => {
   it('states the role and what he builds', () => {
     render(<Opening />);
     expect(screen.getByText(/Backend\s*\/\s*AI Engineer/)).toBeInTheDocument();
-    expect(screen.getByText(/backend systems, AI applications/i)).toBeInTheDocument();
+    // Asserted against the canonical profile, not a copy of the wording.
+    // There used to be three different positioning lines on this site; pinning
+    // the literal here is what let them drift apart in the first place.
+    expect(screen.getByText(getProfile().tagline)).toBeInTheDocument();
   });
 
   it('offers a primary and a secondary call to action', () => {

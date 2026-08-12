@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { FiArrowLeft, FiArrowUpRight, FiExternalLink, FiLayers, FiPlay } from 'react-icons/fi';
 import Overlay from '../components/Overlay';
-import { fetchRecruiterSummary, hasArchitecture, useResource } from '../api';
+import { fetchRecruiterSummary, getProfile, hasArchitecture, useResource } from '../api';
 import { ErrorState, Loading } from '../components/DataState';
 import './recruiter.css';
 
@@ -95,9 +95,13 @@ export default function RecruiterMode({ onExit, onExitTo }: Props) {
             {name}
           </h1>
           <p className="rec__role">{headline}</p>
+          {/* Same sentence the hero shows.
+              Read from the local profile rather than the summary: `tagline` is
+              not on RecruiterSummary, and adding it would change the backend
+              DTO contract. Profile has no endpoint and stays local in both
+              modes by design, exactly as the hero and contact chapters use it. */}
           <p className="rec__pitch">
-            I build backend systems, AI applications, and computer-vision pipelines.
-            Final-year B.Tech CSE (AI &amp; ML), based in {location}.
+            {getProfile().tagline} Final-year B.Tech CSE (AI &amp; ML), based in {location}.
           </p>
 
           <nav className="rec__links" aria-label="Profile and contact links">

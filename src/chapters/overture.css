@@ -9,6 +9,9 @@
 }
 .overture__head em { font-style: italic; color: var(--signal); }
 .overture__body { color: var(--fg-dim); font-size: var(--t-lead); max-width: var(--measure-tight); }
+/* The "currently" line is a footnote to the paragraph above it, not a second
+   paragraph of equal weight. */
+.overture__body--now { margin-top: var(--s-3); font-size: 0.95rem; color: var(--fg-faint); }
 .overture__roles { list-style: none; margin-top: var(--s-4); display: grid; gap: var(--s-1); }
 .overture__role {
   font-family: var(--mono); font-size: 0.82rem; color: var(--fg);

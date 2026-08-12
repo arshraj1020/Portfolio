@@ -1,14 +1,20 @@
-/* `justify-content` is declared here rather than inherited. It used to come
-   from the global `.chapter` rule, which also forced every OTHER chapter to
-   100vh; removing that would have left this closing screen top-aligned with a
-   viewport of space beneath it. The two chapters that want a full screen say
-   so themselves. */
+/*
+ * No min-height.
+ *
+ * This was `min-height: 100vh` with centred content — a closing screen padded
+ * out to a full viewport regardless of how little was in it, which read as
+ * "the page is still loading" rather than "the page is finished". Height is
+ * content-driven now; --s-7 chapter padding plus the extra below gives the
+ * ending its beat without a screen of nothing.
+ *
+ * The hero keeps its 100vh. One full-screen moment is a deliberate opening;
+ * two is a slideshow.
+ */
 .contact {
-  min-height: 100vh;
-  justify-content: center;
   align-items: center;
   text-align: center;
   position: relative;
+  padding-bottom: calc(var(--s-7) + var(--s-5));
 }
 .contact__point {
   width: 6px; height: 6px; border-radius: 50%; background: var(--signal);

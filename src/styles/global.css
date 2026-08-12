@@ -167,9 +167,10 @@ h3 { line-height: var(--lh-snug); }
  * anywhere, but a whole viewport of enforced emptiness.
  *
  * Height is now content-driven and --s-7 alone sets the rhythm between
- * chapters. The two chapters that genuinely want a full screen — the hero and
- * contact — already declare `min-height: 100vh` in their own CSS, so nothing
- * about them changes.
+ * chapters. Exactly ONE chapter still declares a full viewport in its own CSS:
+ * the hero. Contact used to as well and no longer does — a closing screen
+ * padded out to 100vh read as unfinished rather than as an ending. One
+ * full-screen moment is a deliberate opening; two is a slideshow.
  */
 .chapter {
   position: relative;

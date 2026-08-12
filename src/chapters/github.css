@@ -7,7 +7,7 @@
 /* A timestamp is longer than a count, so it gets its own size rather than
    forcing the whole stat row to shrink around it. */
 .gh__statv--small { font-family: var(--mono); font-size: 0.95rem; line-height: 1.9; }
-.gh__note { margin-top: 1rem; max-width: 46ch; line-height: 1.5; color: var(--fg-dim); }
+.gh__note { margin-top: 0.9rem; max-width: 60ch; line-height: 1.5; color: var(--fg-dim); }
 /* The graph's caption, not a separate block.
    Sits tight under the heatmap so the two read as one unit — the numbers ARE
    the graph, stated. It wraps rather than scrolls on narrow screens; the grid
@@ -19,14 +19,35 @@
   border-top: 1px solid var(--line);
 }
 @media (max-width: 560px) { .gh__streaks { gap: 1.6rem 2.2rem; } }
-.gh__body { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: var(--s-5); margin-top: 0; }
+/*
+ * ROOT CAUSE OF THE LEFT-HAND VOID.
+ *
+ * This was `grid-template-columns: 0.8fr 1.2fr` — Languages on the left,
+ * repositories on the right. At 1440px that is a 448px left column holding a
+ * 10px bar and five list rows (~300px of content) beside a 672px right column
+ * holding eleven cards in two columns (~1200px). Grid stretches both tracks to
+ * the taller one, so ~900px of the left column was empty by construction. No
+ * margin caused it and no margin could fix it.
+ *
+ * Languages is now a full-width band above the repositories. The bar is
+ * horizontal anyway — it reads better across the page than squeezed into a
+ * third of it — and the cards get the whole width to flow into.
+ */
+.gh__body { display: block; margin-top: 0; }
+.gh__langs { margin-bottom: var(--s-5); }
 .gh__subtitle { margin-bottom: 1rem; color: var(--signal-dim); }
 .langbar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--ink-2); }
 .langbar__seg { height: 100%; }
-.langlist { list-style: none; margin-top: 1.2rem; display: grid; gap: 0.6rem; }
+/* A row now that it spans the page, not a stacked column. Wraps rather than
+   scrolling, so no horizontal overflow at any width. */
+.langlist { list-style: none; margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1.6rem; }
 .langlist li { display: flex; align-items: center; gap: 0.5rem; color: var(--fg-dim); font-size: 0.9rem; }
 .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-.repos { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+/* auto-fill rather than a fixed count: the cards decide how many fit, so the
+   grid uses whatever width is available instead of two columns inside a
+   two-thirds-width parent. 3 columns at 1280-1440px, 2 at ~900, 1 on mobile —
+   eleven repositories drop from six rows to four. */
+.repos { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
 /* auto/1fr/auto so the meta row sits on the baseline of every card regardless
    of description length — `margin-top: auto` alone does nothing in a grid. */
 .repo { display: grid; grid-template-rows: auto 1fr auto; gap: 0.5rem; padding: 1.2rem 1.3rem; border: 1px solid var(--line); background: var(--ink); transition: border-color 0.4s ease; }
@@ -35,8 +56,9 @@
 .repo__desc { color: var(--fg-dim); font-size: 0.86rem; line-height: 1.45; }
 .repo__meta { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--fg-dim); margin-top: auto; }
 .repo__upd { margin-left: auto; }
-@media (max-width: 900px) { .gh__body { grid-template-columns: 1fr; gap: 2rem; } }
-@media (max-width: 560px) { .repos { grid-template-columns: 1fr; } .gh__stats { gap: 1.6rem; } }
+/* .repos needs no breakpoint: auto-fill already collapses to one column
+   below ~600px. */
+@media (max-width: 560px) { .gh__stats { gap: 1.6rem; } }
 
 .gh__id { display: flex; align-items: center; gap: 1rem; }
 .gh__avatar { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line-strong); filter: grayscale(0.3); }

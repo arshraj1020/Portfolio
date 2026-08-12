@@ -1,6 +1,35 @@
 .skills__head { font-size: var(--t-h2); margin: var(--s-3) 0 var(--s-6); max-width: 20ch; }
+/*
+ * ROW-MAJOR ORDER, WITHOUT THE ROW SPREAD.
+ *
+ * Reading order is left-to-right — Languages, Backend, Data / ML·AI, Computer
+ * Vision, Frontend / Tools — so a recruiter scans across each row. That
+ * requires grid; CSS multi-column reads top-to-bottom by definition.
+ *
+ * THE HONEST TRADE-OFF. A grid row is as tall as its tallest cell, and that is
+ * what row alignment *means*: Backend has 7 entries and Data has 2, so on the
+ * same row Data ends ~190px earlier. 418px of the section is whitespace of
+ * that kind and no CSS removes it while keeping the order — only masonry
+ * would, and masonry is column-major, which is the thing being reverted.
+ *
+ * So this fixes the part that IS removable:
+ *
+ *   row-gap    3.2rem -> 2rem     102px recovered across the two row breaks
+ *   align-items: start            a short group's box ends with its content
+ *                                 instead of being stretched to the row
+ *   align-content: start          rows sit at the top, never distributed
+ *
+ * What is NOT restored: the old `gap: var(--s-5) var(--s-5)` on both axes and
+ * the default `stretch`, which added the row gap on top of an already
+ * over-tall row.
+ */
 .skills__cols {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-5) var(--s-5);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  column-gap: var(--s-5);
+  row-gap: var(--s-4);
+  align-items: start;
+  align-content: start;
 }
 .skills__gtitle { margin-bottom: 1rem; color: var(--signal-dim); }
 .skills__list { list-style: none; display: grid; gap: 0.6rem; }
@@ -10,5 +39,5 @@
 }
 .skill__name { font-weight: 500; color: var(--fg); }
 .skill__does { font-style: italic; color: var(--fg-faint); font-family: var(--display); font-size: 0.92rem; }
-@media (max-width: 860px) { .skills__cols { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 560px) { .skills__cols { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .skills__cols { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .skills__cols { grid-template-columns: 1fr; row-gap: var(--s-3); } }

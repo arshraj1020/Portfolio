@@ -1,0 +1,117 @@
+# Render Blueprint.
+#
+# Declares the Spring Boot backend, and optionally the frontend as a static
+# site. Apply it from the Render dashboard: New > Blueprint > pick this repo.
+#
+# ---------------------------------------------------------------------------
+# WHY THERE IS NO `databases:` BLOCK
+#
+# Deliberate, and it is the safest option here for two reasons.
+#
+# 1. DUPLICATES. A `databases:` entry creates a NEW Postgres instance unless
+#    its name matches one that already exists. If you have already created a
+#    database in the dashboard under any other name, applying this blueprint
+#    would quietly stand up a second one — billed separately, and empty.
+#
+# 2. IT WOULD NOT HELP ANYWAY. A blueprint can inject a database reference with
+#    `fromDatabase: { property: connectionString }`, but Render hands out
+#
+#        postgres://user:pass@host:5432/db
+#
+#    and Spring needs a JDBC URL with the credentials passed separately:
+#
+#        jdbc:postgresql://host:5432/db
+#
+#    There is no blueprint expression that performs that conversion, so
+#    PORTFOLIO_DB_URL has to be entered by hand regardless. Given that, the
+#    block buys nothing and risks a duplicate.
+#
+# Create the database once in the dashboard (New > Postgres, free plan, SAME
+# REGION as the service below), then fill in the three `sync: false` variables
+# from its Connections page. docs/deployment.md has the exact conversion.
+# ---------------------------------------------------------------------------
+
+services:
+  # ------------------------------------------------------------------ backend
+  - type: web
+    name: arsh-portfolio-api
+    runtime: docker
+    plan: free
+    region: oregon # must match the Postgres region for the internal URL to work
+
+    # The backend is a subdirectory of this repo. rootDir scopes the build to
+    # it; dockerfilePath and dockerContext are then relative to rootDir.
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+
+    # A three-line controller that returns {"status":"UP"} and nothing else.
+    # Actuator was deliberately never added — its health endpoint reports
+    # database reachability and driver versions, which is not something to
+    # publish on an open URL.
+    healthCheckPath: /api/health
+    autoDeploy: true
+
+    envVars:
+      # Without this the service inherits the development defaults and starts
+      # perfectly while pointing at localhost:5432 and allowing CORS only from
+      # localhost:5173 — healthy to curl, broken in every browser. The prod
+      # profile has no defaults, so a missing value stops startup by name.
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+
+      # Not a secret; it is a public GitHub handle.
+      - key: GITHUB_USERNAME
+        value: arshraj1020
+
+      # `sync: false` means "prompt me in the dashboard, store nothing in git".
+      # This is how credentials stay out of the repository.
+      - key: PORTFOLIO_DB_URL # jdbc:postgresql://HOST:5432/DBNAME
+        sync: false
+      - key: PORTFOLIO_DB_USER
+        sync: false
+      - key: PORTFOLIO_DB_PASSWORD
+        sync: false
+
+      # The deployed frontend origin, comma-separated for more than one. No
+      # wildcard — CorsConfig refuses to start on `*` or an empty list.
+      - key: PORTFOLIO_FRONTEND_URL
+        sync: false
+
+      # OPTIONAL. Absent is a supported configuration: repositories, languages
+      # and counts come from the public REST API either way. A token only adds
+      # the contribution calendar and streaks, which live behind GitHub's
+      # authenticated GraphQL API. Leave it unset and the section degrades with
+      # an honest message instead of failing.
+      - key: GITHUB_TOKEN
+        sync: false
+
+  # ----------------------------------------------------------------- frontend
+  #
+  # OPTIONAL. `vercel.json` is already committed and the frontend is set up for
+  # Vercel; deploying it here as well would give you two live copies. Delete
+  # this block if you are staying on Vercel — the backend above is what Render
+  # is actually needed for.
+  #
+  # Both hosts read the same two build-time variables, so the choice is purely
+  # about where the static files live.
+  - type: web
+    name: arsh-portfolio
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+
+    envVars:
+      - key: VITE_DATA_SOURCE
+        value: api
+      # The backend's public URL, e.g. https://arsh-portfolio-api.onrender.com
+      # Vite INLINES this at build time, so changing it requires a redeploy.
+      - key: VITE_API_BASE_URL
+        sync: false
+
+    # Single-page app: every path serves index.html. Mirrors the rewrite
+    # already in vercel.json.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

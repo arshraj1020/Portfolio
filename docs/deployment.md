@@ -16,6 +16,9 @@ this is a read-only site with a 15-minute cache in front of its only upstream.
 backend build and start commands are ordinary Maven and Java, so anything that
 runs a JVM will take them.
 
+**Deploying to Render?** Section 7 is a step-by-step for that specific
+platform, including the Docker requirement and the `postgres://` conversion.
+
 ---
 
 ## 1. Database
@@ -209,3 +212,88 @@ means `SPRING_PROFILES_ACTIVE=prod` was not set.
    does not belong on a public URL.
 6. **Frontend configuration is baked at build time**, so switching backends
    always costs a redeploy.
+
+---
+
+## 7. Render, specifically
+
+### Why Docker is required here
+
+Render's language selector has no Java option — its native runtimes are Node,
+Python, Ruby, Go, Rust, Elixir and PHP. **Docker is the supported path for a
+JVM service on Render**, which is why `backend/Dockerfile` exists. There is no
+Maven wrapper in this repository, so the build stage brings its own Maven.
+
+Tests are skipped inside the image build (`-Dmaven.test.skip=true`). The
+integration suite needs a Docker daemon for Testcontainers, and a build
+container does not have one. Run `mvn clean verify` locally; the deploy host is
+the wrong place for it.
+
+### Port
+
+`PORT` defaults to **10000** on Render, and the application already reads
+`${PORT:${PORTFOLIO_PORT:8080}}`. Nothing needs changing and nothing hardcodes
+8080 in production — local development keeps its 8080 default.
+
+### The database: create it ONCE, in the dashboard
+
+`render.yaml` deliberately has **no `databases:` block**. Two reasons:
+
+1. A `databases:` entry creates a *new* instance unless the name matches one
+   that already exists — so applying the blueprint over a database you made
+   earlier under a different name silently stands up a second, empty one.
+2. It would not help anyway. Render's `fromDatabase` reference yields
+   `postgres://user:pass@host:5432/db`, and Spring needs a JDBC URL with
+   credentials passed separately. No blueprint expression converts between
+   them, so `PORTFOLIO_DB_URL` must be entered by hand either way.
+
+Create it: **New > Postgres**, free plan, **same region as the web service**
+(the blueprint uses `oregon`). Then from its **Connections** page:
+
+| Render field | Goes into |
+|---|---|
+| Hostname + Port + Database | `PORTFOLIO_DB_URL` as `jdbc:postgresql://HOST:5432/DBNAME` |
+| Username | `PORTFOLIO_DB_USER` |
+| Password | `PORTFOLIO_DB_PASSWORD` |
+
+Use the **Internal** hostname if the service and database share a region.
+If you use the **External** hostname, append `?sslmode=require`.
+
+Do **not** paste Render's `postgres://…` connection string into
+`PORTFOLIO_DB_URL`. The failure is `Driver claims to not accept jdbcUrl`, and
+the message does not explain itself.
+
+### Step by step
+
+1. **New > Postgres** — free plan, region `oregon`. Wait for it to be
+   available, then open **Connections** and keep the tab.
+2. **New > Blueprint** — select this repository. Render reads `render.yaml`.
+3. Render prompts for every `sync: false` variable. Fill in:
+   `PORTFOLIO_DB_URL`, `PORTFOLIO_DB_USER`, `PORTFOLIO_DB_PASSWORD`,
+   `PORTFOLIO_FRONTEND_URL`, and `GITHUB_TOKEN` (optional — leave blank).
+   For `PORTFOLIO_FRONTEND_URL` use the frontend origin you intend to use; if
+   the frontend is not deployed yet, put the Vercel URL in and correct it
+   later.
+4. **Apply**. First build takes several minutes — Maven downloads its
+   dependencies into a cold layer cache.
+5. When it is live, check the logs for these two lines. They are the fastest
+   confirmation that the right build is running and is configured for the right
+   site:
+
+   ```
+   CORS enabled for /api/** from [https://your-frontend]
+   Mapped 8 API routes: GET /api/architecture/{projectId}, … GET /api/github
+   ```
+
+6. `curl -i https://arsh-portfolio-api.onrender.com/api/health` → `200`.
+7. Set `VITE_API_BASE_URL` on the frontend to the backend URL and redeploy it.
+   Vite inlines that value at build time, so a dashboard edit alone does
+   nothing until the frontend rebuilds.
+
+### Free-tier reality
+
+A free web service sleeps after 15 minutes idle and takes ~30 s to wake. The
+frontend times out at 8 s, so the first visitor after a quiet period sees the
+GitHub section's error state rather than a spinner. A paid instance is the only
+real fix; the alternative is to keep the frontend in demo mode
+(`VITE_DATA_SOURCE=demo`) and treat the backend as an interview artefact.

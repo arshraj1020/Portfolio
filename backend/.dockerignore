@@ -1,0 +1,25 @@
+# Keep the build context small and the image free of things it must never
+# contain. Everything here is either rebuilt inside the image or is local-only.
+
+# Build output — the image builds its own.
+target/
+
+# Tests are skipped in the image build (they need a Docker daemon, which a
+# build container does not have). Excluding them keeps the context small and
+# makes it structurally impossible for a test fixture to reach production.
+src/test/
+
+# Local environment and credentials. None of these should ever exist here, but
+# a .dockerignore is the cheapest place to guarantee it.
+.env
+.env.*
+*.log
+
+# Editor and OS noise.
+.idea/
+.vscode/
+.DS_Store
+
+# Never copy the Docker files into the image itself.
+Dockerfile
+.dockerignore
